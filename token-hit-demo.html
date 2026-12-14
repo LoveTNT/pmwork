@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大模型 Token 与命中机制 · 全流程交互 Demo</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --text:#1f2328; --muted:#6b7280; --border:#e3e6ea;
+  --blue:#2563eb; --blue-bg:#eff6ff; --green:#16a34a; --green-bg:#f0fdf4;
+  --orange:#ea580c; --orange-bg:#fff7ed; --red:#dc2626; --red-bg:#fef2f2;
+  --purple:#7c3aed; --purple-bg:#f5f3ff; --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;font-size:14px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px 64px}
+header{background:#111827;color:#fff;padding:30px 0 26px;margin-bottom:0}
+header .wrap{padding-bottom:0}
+h1{font-size:22px;font-weight:600;margin:0 0 6px;letter-spacing:.2px}
+header p{margin:0;color:#9ca3af;font-size:13px}
+.badge{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:2px 9px;border-radius:20px;font-size:11px;margin-left:10px;vertical-align:middle;color:#e5e7eb}
+.tabs{display:flex;gap:6px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;padding:0 24px;overflow-x:auto}
+.tabs .inner{max-width:1120px;margin:0 auto;display:flex;gap:4px;width:100%}
+.tab{cursor:pointer;border:0;background:transparent;padding:15px 16px;font-size:13px;color:var(--muted);white-space:nowrap;border-bottom:2px solid transparent;font-family:inherit}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.panel{display:none;padding-top:28px;animation:fade .25s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;box-shadow:var(--shadow);margin-bottom:18px}
+.card h2{font-size:16px;font-weight:600;margin:0 0 4px}
+.card h3{font-size:14px;font-weight:600;margin:0 0 10px}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:800px){.grid2,.grid3{grid-template-columns:1fr}}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+textarea,input[type=text]{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:13px;color:var(--text);background:#fff;resize:vertical;outline:none}
+textarea:focus,input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+button.primary{background:var(--blue);color:#fff;border:1px solid var(--blue);border-radius:8px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500}
+button.primary:hover{background:#1d4ed8}
+button.ghost{background:#fff;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 16px;cursor:pointer;font-family:inherit;font-size:13px}
+button.ghost:hover{background:var(--bg)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mt{margin-top:14px}
+.tokens{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.tok{background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:8px;padding:7px 10px;min-width:54px;text-align:center}
+.tok .v{font-size:14px;font-weight:600;color:#1e40af}
+.tok .i{font-size:10.5px;color:#3b82f6;margin-top:2px}
+.stat{background:var(--bg);border-radius:8px;padding:12px 14px}
+.stat .l{font-size:11.5px;color:var(--muted)}
+.stat .n{font-size:22px;font-weight:600;margin-top:2px}
+.bar{height:9px;background:#e9edf2;border-radius:6px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--blue);border-radius:6px;transition:width .4s}
+.note{background:var(--blue-bg);border-left:3px solid var(--blue);padding:11px 14px;border-radius:0 8px 8px 0;font-size:12.5px;color:#1e3a8a;margin-top:14px}
+.segbar{display:flex;height:38px;border-radius:8px;overflow:hidden;margin:14px 0 6px;border:1px solid var(--border)}
+.seg{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;transition:width .4s;white-space:nowrap;overflow:hidden}
+.seg.hit{background:var(--green)}
+.seg.miss{background:var(--orange)}
+.seg.new{background:var(--purple)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+th{font-size:11.5px;color:var(--muted);font-weight:600;background:var(--bg)}
+td.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.tag.g{background:var(--green-bg);color:var(--green)}
+.tag.o{background:var(--orange-bg);color:var(--orange)}
+.tag.r{background:var(--red-bg);color:var(--red)}
+.tag.b{background:var(--blue-bg);color:var(--blue)}
+.hist{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.h{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:7px;padding:8px 12px;font-size:12.5px}
+.h code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--muted)}
+.doc{border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-bottom:9px;background:#fff}
+.doc.sel{border-color:var(--green);background:var(--green-bg)}
+.doc .t{font-weight:600;font-size:13px}
+.doc .x{font-size:12px;color:var(--muted);margin-top:3px}
+.score{height:6px;background:#e9edf2;border-radius:4px;margin-top:7px;overflow:hidden}
+.score>i{display:block;height:100%;background:var(--green)}
+.timeline{position:relative;padding-left:30px}
+.timeline:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--border)}
+.step{position:relative;margin-bottom:14px;border:1px solid var(--border);border-radius:10px;padding:13px 16px;background:#fff;opacity:.55;transition:all .3s}
+.step:before{content:"";position:absolute;left:-27px;top:18px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--border)}
+.step.on{opacity:1;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.step.on:before{background:var(--blue);border-color:var(--blue)}
+.step .st{font-weight:600;font-size:13.5px}
+.step .sd{font-size:12.5px;color:var(--muted);margin-top:4px}
+.step .detail{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12.5px}
+.step.on .detail{display:block}
+.k{color:var(--muted)}
+details{border:1px solid var(--border);border-radius:10px;background:#fff;margin-bottom:8px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;font-size:13.5px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"+";display:inline-block;width:18px;color:var(--blue);font-weight:700}
+details[open] summary:before{content:"−"}
+details .body{padding:0 0 14px;font-size:12.8px;color:#374151}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.foot{text-align:center;color:var(--muted);font-size:11.5px;padding:26px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>大模型 Token 与命中机制 · 全流程交互 Demo <span class="badge">产品经理版</span></h1>
+    <p>四个模块串成一条链：分词 → 缓存命中 → RAG 检索命中 → 端到端计费。每个数字都可改输入重算。</p>
+  </div>
+</header>
+<nav class="tabs"><div class="inner">
+  <button class="tab active" data-t="tok">① Token 分词实验室</button>
+  <button class="tab" data-t="cache">② 缓存命中模拟器</button>
+  <button class="tab" data-t="rag">③ RAG 检索命中</button>
+  <button class="tab" data-t="flow">④ 端到端全流程</button>
+  <button class="tab" data-t="gloss">术语速查</button>
+</div></nav>
+
+<div class="wrap">
+
+<section class="panel active" id="p-tok">
+  <div class="card">
+    <h2>① 文本 → token：模型到底在读什么</h2>
+    <p class="sub">输入任意文字，看分词器（Tokenizer）如何把它切成模型认识的最小单位。此处的切分规则为教学示意，真实结果由各模型的分词器决定。</p>
+    <label>试一句（可改）</label>
+    <textarea id="tokInput" rows="2">今天A股大涨了3%，用户问缓存命中怎么计费</textarea>
+    <div class="row mt"><button class="primary" id="tokBtn">重新分词</button><span class="k" style="font-size:12px">经验换算：1 token ≈ 4 个英文字符 ≈ 1～2 个汉字</span></div>
+    <div class="tokens" id="tokList"></div>
+  </div>
+  <div class="grid3">
+    <div class="stat"><div class="l">字符数（不含空格）</div><div class="n" id="sChar">0</div></div>
+    <div class="stat"><div class="l">token 数</div><div class="n" id="sTok">0</div></div>
+    <div class="stat"><div class="l">每 token 平均字符</div><div class="n" id="sAvg">0</div></div>
+  </div>
+  <div class="card mt">
+    <h3>上下文窗口占用（示意窗口 128,000 token）</h3>
+    <p class="sub" style="margin-bottom:6px">窗口 = 模型一次能"看见"的 token 上限。输入 + 输出都算在内，超了就要截断或报错。</p>
+    <div class="bar"><i id="ctxBar" style="width:2%"></i></div>
+    <div class="row mt" style="justify-content:space-between"><span class="k" id="ctxTxt">当前占用</span><span class="k">剩余可写入 ≈ <b id="ctxLeft">0</b> token</span></div>
+    <div class="note">产品视角：<b>token 是所有限额、计费、性能的分母</b>。产品文档里写"支持 128K 上下文"，指的是 128K 个 token，不是 12.8 万个汉字。</div>
+  </div>
+</section>
+
+<section class="panel" id="p-cache">
+  <div class="grid2">
+    <div class="card">
+      <h2>② 缓存命中：前缀一样就复用</h2>
+      <p class="sub">左侧前缀 = 系统提示 + 产品文档（稳定不变的部分）。右侧问题每次都变。逐字比对前缀，一致即命中。</p>
+      <label>缓存前缀（改这里会生成新缓存键）</label>
+      <textarea id="prefix" rows="6">你是某 SaaS 产品的客服助手。请基于以下产品文档回答用户问题。
+【产品定价】标准版 99 元/月，专业版 299 元/月，年付 8 折。
+【缓存计费】命中缓存的 token 按标准输入价的 1/10 计费，缓存有效期 5 分钟。
+【API 限流】免费版每分钟 60 次，专业版每分钟 600 次。</textarea>
+      <div class="row mt"><button class="ghost" id="applyPrefix">应用前缀变更（使旧缓存失效）</button><span class="k" id="prefixHash"></span></div>
+      <label class="mt">本轮用户问题</label>
+      <input type="text" id="question" value="缓存命中怎么计费？">
+      <div class="row mt"><button class="primary" id="sendReq">发送请求</button><button class="ghost" id="resetCache">清空请求历史</button></div>
+    </div>
+    <div class="card">
+      <h3>本次请求构成</h3>
+      <div class="segbar" id="segbar">
+        <div class="seg hit" id="segHit" style="width:0%">命中 0</div>
+        <div class="seg miss" id="segMiss" style="width:0%">未命中 0</div>
+        <div class="seg new" id="segNew" style="width:0%">新问题 0</div>
+      </div>
+      <div class="grid3">
+        <div class="stat"><div class="l">前缀 token</div><div class="n" id="cPre">0</div></div>
+        <div class="stat"><div class="l">命中 token</div><div class="n" id="cHit" style="color:var(--green)">0</div></div>
+        <div class="stat"><div class="l">命中率</div><div class="n" id="cRate">0%</div></div>
+      </div>
+      <table>
+        <tr><th>成本与延迟（示意）</th><th>无缓存</th><th>有缓存</th></tr>
+        <tr><td>输入费用</td><td class="num" id="fNo">¥0</td><td class="num" id="fYes">¥0</td></tr>
+        <tr><td>首 token 延迟</td><td class="num" id="dNo">0 ms</td><td class="num" id="dYes">0 ms</td></tr>
+        <tr><td>节省</td><td colspan="2" class="num" id="saveTxt">—</td></tr>
+      </table>
+      <div class="note" id="cacheVerdict" style="background:var(--green-bg);border-color:var(--green);color:#14532d">先点一次「发送请求」建立缓存，再点第二次看命中。</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>请求历史（同一前缀的第 2 次及以后才会命中）</h3>
+    <div class="hist" id="cacheHist"><span class="k" style="font-size:12.5px">暂无记录</span></div>
+    <div class="note">判定规则：<b>从第一个 token 起逐字相同</b>。前缀中间改一个字，该位置之后的全部失效；新问题放在最后，永远是新算 token。命中 token 通常按约 1/10 价格计费。</div>
+  </div>
+</section>
+
+<section class="panel" id="p-rag">
+  <div class="grid2">
+    <div class="card">
+      <h2>③ RAG 检索命中：找对文档才算命中</h2>
+      <p class="sub">知识库共 5 条文档。输入问题，系统用关键词匹配做相似度打分（真实系统用向量检索 + 重排序），召回 Top 3。</p>
+      <label>你的问题</label>
+      <input type="text" id="ragQ" value="缓存命中的 token 怎么收费？">
+      <div class="row mt"><button class="primary" id="ragBtn">开始检索</button><span class="k" style="font-size:12px">命中阈值：相似度 ≥ 0.30</span></div>
+      <div class="mt" id="ragDocs"></div>
+    </div>
+    <div class="card">
+      <h3>检索结果判定</h3>
+      <div id="ragResult"><span class="k" style="font-size:12.5px">点击左侧「开始检索」查看召回与命中判定。</span></div>
+      <div class="grid2 mt">
+        <div class="stat"><div class="l">本次 Hit@3</div><div class="n" id="ragHit">—</div></div>
+        <div class="stat"><div class="l">累计命中率</div><div class="n" id="ragRate">—</div></div>
+      </div>
+      <div class="note">Hit@3 = Top 3 里至少有一条包含正确答案。检索命中是<b>召回质量指标</b>，与缓存命中（成本/延迟指标）是完全不同的两件事。</div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-flow">
+  <div class="card">
+    <h2>④ 一次请求的完整链路</h2>
+    <p class="sub">点击下方按钮，逐步点亮真实调用链。每一步都标出输入、处理逻辑与输出指标，最后生成一张账单。</p>
+    <div class="row"><button class="primary" id="flowBtn">运行一次完整请求</button><button class="ghost" id="flowReset">重置</button></div>
+    <div class="timeline mt" id="flowSteps"></div>
+  </div>
+  <div class="card" id="billCard" style="display:none">
+    <h3>结算账单（示意单价）</h3>
+    <table id="billTable"></table>
+    <div class="note">理解要点：<b>命中率决定成本，检索命中率决定答案质量</b>，两者独立优化。产品经理要盯的核心数字就是这两个率，加上 token 总量（决定规模成本）。</div>
+  </div>
+</section>
+
+<section class="panel" id="p-gloss">
+  <div class="card">
+    <h2>术语速查（技术术语 → 人话）</h2>
+    <details><summary>Token（词元 / 令牌）</summary><div class="body">模型读写文本的最小单位，不是字也不是词，是介于之间的"子词块"。每个 token 在模型内部就是一个数字编号。上下文长度、计费、限流全按 token 计。</div></details>
+    <details><summary>Tokenizer（分词器）</summary><div class="body">把原始文本切成 token 的组件，常见算法 BPE（Byte-Pair Encoding，字节对编码）。不同模型分词粒度不同，所以同一句话在不同模型里 token 数不一样。</div></details>
+    <details><summary>Context Window（上下文窗口）</summary><div class="body">模型一次能接收的 token 上限。输入 + 输出共享这个额度。超出会被截断或报错，是产品设计里"长文档问答"的主要约束。</div></details>
+    <details><summary>Prompt Caching / Cache Hit（提示词缓存 / 缓存命中）</summary><div class="body">把稳定不变的前缀 token 的计算结果缓存下来，下次请求前缀逐字一致就直接复用。命中部分按折扣价计费，首 token 延迟显著下降。判定靠前缀精确匹配，不靠语义相似。</div></details>
+    <details><summary>KV Cache（键值缓存）</summary><div class="body">模型生成每个 token 时都要算 Key 和 Value 向量，缓存起来供后续 token 复用。缓存命中本质上就是复用这份已算好的状态，避免重复计算。</div></details>
+    <details><summary>RAG（检索增强生成）</summary><div class="body">先根据用户问题从知识库检索相关文档，再把文档和问题一起交给模型回答。解决"模型不知道你公司内部文档"的问题。</div></details>
+    <details><summary>Embedding（向量化）</summary><div class="body">把文本变成一串数字（向量），语义相近的文本向量也相近。RAG 用它做相似度检索，比关键词匹配更能理解同义表达。</div></details>
+    <details><summary>Hit@3 / Recall（命中率 / 召回率）</summary><div class="body">Hit@3：Top 3 结果里是否至少有一条正确。Recall：所有正确答案里被找回来的比例。两者都是衡量 RAG 检索质量的指标，不是成本指标。</div></details>
+  </div>
+  <div class="foot">单文件交互 Demo · 所有数字为教学示意，便于理解机制与数量级</div>
+</section>
+
+</div>
+
+<script>
+var DICT=['系统提示','产品文档','缓存命中','检索命中','上下文','分词器','知识库','相似度','标准版','专业版','年付','用户','问题','文档','系统','提示','计费','缓存','检索','命中','价格','费用','延迟','请求','回答','前缀','模型','收费','怎么','大涨','今天','A股','按月','分钟','免费','更新','答案','内容','规则','输出','输入','结果','判定','复用','折扣','超限','支持','每月'];
+function hash(s){var h=0;for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return (h>>>0).toString(16).slice(0,8)}
+function tokenize(text){
+  var segs=text.match(/[\u4e00-\u9fa5]+|[A-Za-z]+|\d+|[^\s]/g)||[];
+  var out=[];
+  segs.forEach(function(seg){
+    if(/^[\u4e00-\u9fa5]+$/.test(seg)){
+      var i=0;
+      while(i<seg.length){
+        var m=null;
+        DICT.forEach(function(w){if(seg.startsWith(w,i)&&(!m||w.length>m.length))m=w});
+        if(m){out.push(m);i+=m.length}else{out.push(seg[i]);i++}
+      }
+    }else if(/^[A-Za-z]+$/.test(seg)){
+      for(var j=0;j<seg.length;j+=4)out.push(seg.slice(j,j+4));
+    }else{out.push(seg)}
+  });
+  return out;
+}
+function idOf(t){return '#'+(1000+(parseInt(hash(t),16)%50000))}
+
+var tokCache={};
+function renderTok(){
+  var text=document.getElementById('tokInput').value.trim();
+  var toks=tokenize(text);
+  tokCache.toks=toks;
+  document.getElementById('tokList').innerHTML=toks.map(function(t){return '<div class="tok"><div class="v">'+t+'</div><div class="i">'+idOf(t)+'</div></div>'}).join('');
+  var chars=text.replace(/\s/g,'').length;
+  document.getElementById('sChar').textContent=chars;
+  document.getElementById('sTok').textContent=toks.length;
+  document.getElementById('sAvg').textContent=toks.length?(chars/toks.length).toFixed(1):'0';
+  var win=128000, pct=Math.min(100,toks.length/win*100);
+  document.getElementById('ctxBar').style.width=Math.max(2,pct)+'%';
+  document.getElementById('ctxTxt').textContent='当前占用 '+toks.length+' / '+win.toLocaleString()+' token（'+(pct<0.01?0.01:pct).toFixed(3)+'%）';
+  document.getElementById('ctxLeft').textContent=(win-toks.length).toLocaleString();
+}
+document.getElementById('tokBtn').onclick=renderTok;
+renderTok();
+
+var cacheState={prefix:'',hash:'',hist:[]};
+function refreshPrefix(){cacheState.prefix=document.getElementById('prefix').value.trim();cacheState.hash=hash(cacheState.prefix);document.getElementById('prefixHash').textContent='缓存键 '+cacheState.hash}
+document.getElementById('applyPrefix').onclick=refreshPrefix;
+refreshPrefix();
+document.getElementById('resetCache').onclick=function(){cacheState.hist=[];renderHist()};
+
+function renderHist(){
+  var el=document.getElementById('cacheHist');
+  if(!cacheState.hist.length){el.innerHTML='<span class="k" style="font-size:12.5px">暂无记录</span>';return}
+  el.innerHTML=cacheState.hist.map(function(r,i){return '<div class="h"><span>第 '+(i+1)+' 次 · '+r.q+'</span><span>'+(r.hit?'<span class="tag g">前缀命中 '+r.hit+' token</span>':'<span class="tag o">未命中 · 全量重算</span>')+' <code>'+r.key+'</code></span></div>'}).join('');
+}
+document.getElementById('sendReq').onclick=function(){
+  var q=document.getElementById('question').value.trim()||'（空问题）';
+  var preTok=tokenize(cacheState.prefix), qTok=tokenize(q);
+  var prev=cacheState.hist.filter(function(r){return r.key===cacheState.hash});
+  var hit=prev.length?preTok.length:0;
+  var miss=preTok.length-hit, nw=qTok.length, total=preTok.length+nw;
+  cacheState.hist.push({q:q,key:cacheState.hash,hit:hit});
+  var hp=total?hit/total*100:0, mp=total?miss/total*100:0, np=total?nw/total*100:0;
+  document.getElementById('segHit').style.width=hp+'%';document.getElementById('segHit').textContent=hp>8?'命中 '+hit:'';
+  document.getElementById('segMiss').style.width=mp+'%';document.getElementById('segMiss').textContent=mp>8?'未命中 '+miss:'';
+  document.getElementById('segNew').style.width=np+'%';document.getElementById('segNew').textContent=np>8?'新问题 '+nw:'';
+  document.getElementById('cPre').textContent=preTok.length;
+  document.getElementById('cHit').textContent=hit;
+  document.getElementById('cRate').textContent=hp.toFixed(0)+'%';
+  var outTok=200;
+  var inFull=(total+outTok)/1000*0.01, inCache=((total-hit)+hit*0.1+outTok)/1000*0.01;
+  var dFull=Math.round(120+total*2+outTok*12), dCache=Math.round(120+miss*2+nw*2+hit*0.2+outTok*12);
+  document.getElementById('fNo').textContent='¥'+inFull.toFixed(4);
+  document.getElementById('fYes').textContent='¥'+inCache.toFixed(4);
+  document.getElementById('dNo').textContent=dFull+' ms';
+  document.getElementById('dYes').textContent=dCache+' ms';
+  document.getElementById('saveTxt').textContent='费用降低 '+((1-inCache/inFull)*100).toFixed(0)+'% · 延迟降低 '+((1-dCache/dFull)*100).toFixed(0)+'%';
+  var v=document.getElementById('cacheVerdict');
+  if(hit){v.textContent='命中 '+hit+' 个前缀 token：这部分直接复用，按 1/10 价格计费，首 token 更快。';v.style.background='var(--green-bg)';v.style.borderColor='var(--green)';v.style.color='#14532d'}
+  else{v.textContent='未命中：本次是首次请求（或前缀刚变更），全部 token 重算。再点一次同样前缀即命中。';v.style.background='var(--orange-bg)';v.style.borderColor='var(--orange)';v.style.color='#9a3412'}
+  renderHist();
+};
+
+var DOCS=[
+  {id:1,t:'产品定价方案',x:'标准版每用户每月 99 元，专业版 299 元，年付享 8 折优惠。'},
+  {id:2,t:'退换货政策',x:'签收后 7 天内可无理由退货，15 天内可换货，定制商品不支持无理由退货。'},
+  {id:3,t:'API 限流说明',x:'免费版每分钟 60 次请求，专业版每分钟 600 次，超限返回 429 状态码。'},
+  {id:4,t:'缓存计费规则',x:'命中缓存的 token 按标准输入价的十分之一计费，缓存有效期 5 分钟。'},
+  {id:5,t:'账户安全设置',x:'支持双因素认证，登录异常发送邮件提醒，密码每 90 天更换一次。'}
+];
+var ragState={total:0,hit:0,last:null};
+function renderDocs(){
+  document.getElementById('ragDocs').innerHTML=DOCS.map(function(d){return '<div class="doc" id="doc'+d.id+'"><div class="t">'+d.t+'</div><div class="x">'+d.x+'</div></div>'}).join('');
+}
+renderDocs();
+document.getElementById('ragBtn').onclick=function(){
+  var q=document.getElementById('ragQ').value.trim();
+  var qt=tokenize(q), uniq=qt.filter(function(v,i){return qt.indexOf(v)===i});
+  var scored=DOCS.map(function(d){
+    var dt=tokenize(d.t+d.x);
+    var inter=uniq.filter(function(w){return dt.indexOf(w)>=0});
+    return {d:d,score:uniq.length?inter.length/uniq.length:0,matched:inter};
+  }).sort(function(a,b){return b.score-a.score});
+  var top=scored.slice(0,3);
+  var isHit=top.some(function(r){return r.score>=0.3});
+  ragState.total++;if(isHit)ragState.hit++;
+  top.forEach(function(r){var el=document.getElementById('doc'+r.d.id);el.className='doc'+(r.score>=0.3?' sel':'');var old=el.querySelector('.score');if(old)old.remove();var bar=document.createElement('div');bar.className='score';bar.innerHTML='<i style="width:'+Math.min(100,r.score*100)+'%"></i>';el.appendChild(bar)});
+  var html='<table><tr><th>排名</th><th>召回文档</th><th>相似度</th><th>判定</th></tr>'+top.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+r.d.t+'</td><td class="num">'+r.score.toFixed(2)+'</td><td>'+(r.score>=0.3?'<span class="tag g">命中</span>':'<span class="tag o">未达阈值</span>')+'</td></tr>'}).join('')+'</table>';
+  html+='<div class="note" style="background:'+(isHit?'var(--green-bg)':'var(--orange-bg)')+';border-color:'+(isHit?'var(--green)':'var(--orange)')+';color:'+(isHit?'#14532d':'#9a3412')+'">本次检索<b>'+(isHit?'命中':'未命中')+'</b>：'+(isHit?'Top 3 中存在含正确答案的文档，可以交给模型作答。':'Top 3 均未达到阈值，模型缺少依据，应触发兜底或澄清。')+'</div>';
+  document.getElementById('ragResult').innerHTML=html;
+  document.getElementById('ragHit').innerHTML=isHit?'<span class="tag g">Yes</span>':'<span class="tag r">No</span>';
+  document.getElementById('ragRate').textContent=(ragState.hit/ragState.total*100).toFixed(0)+'%';
+};
+
+var FLOW=[
+  {t:'① 用户输入',d:'接收原始文本，尚未被模型理解。',det:function(c){return '原文：<code>'+c.q+'</code>'}},
+  {t:'② 分词 Tokenizer',d:'切分为 token 并映射为数字 ID。',det:function(c){return '得到 <b>'+c.pre.length+'</b> 个前缀 token + <b>'+c.nw.length+'</b> 个问题 token，总计 <b>'+c.total+'</b> 个。<br>模型不看字，只看这些数字 ID。'}},
+  {t:'③ 查询 Prompt 缓存',d:'按前缀 token 逐字比对缓存键。',det:function(c){return c.hit?'<span class="tag g">命中</span> '+c.hit+' 个前缀 token 直接复用 KV Cache，跳过重算。':'<span class="tag o">未命中</span> 首次请求，前缀全部重算；第二次同样前缀即命中。'}},
+  {t:'④ RAG 检索知识库',d:'检索相关文档，判断检索命中。',det:function(c){return '<span class="tag g">检索命中</span> 召回「缓存计费规则」等文档，与问题拼成增强 Prompt。若未命中则走兜底策略。'}},
+  {t:'⑤ 模型推理生成',d:'复用缓存状态，逐 token 生成回答。',det:function(c){return '输入 '+c.total+' token，生成 <b>200</b> 个输出 token。首 token 延迟约 <b>'+c.dDelay+' ms</b>（命中缓存后）。'}},
+  {t:'⑥ 结算账单',d:'按命中/未命中/输出分别计价。',det:function(c){return '输入 ¥'+c.inCost.toFixed(4)+'（命中部分 1/10 价）+ 输出 ¥0.0060 = 合计 <b>¥'+(c.inCost+0.006).toFixed(4)+'</b>。'}}
+];
+function initFlow(){
+  document.getElementById('flowSteps').innerHTML=FLOW.map(function(s,i){return '<div class="step" id="fs'+i+'"><div class="st">'+s.t+'</div><div class="sd">'+s.d+'</div><div class="detail"></div></div>'}).join('');
+  document.getElementById('billCard').style.display='none';
+}
+initFlow();
+document.getElementById('flowReset').onclick=initFlow;
+document.getElementById('flowBtn').onclick=function(){
+  initFlow();
+  var q=document.getElementById('question').value.trim()||'缓存命中怎么计费？';
+  var pre=tokenize(cacheState.prefix),nw=tokenize(q),total=pre.length+nw.length;
+  var prev=cacheState.hist.filter(function(r){return r.key===cacheState.hash}).length;
+  var hit=prev?pre.length:0,miss=pre.length-hit;
+  var inCost=((miss+hit*0.1+200)/1000*0.01);
+  var dDelay=Math.round(120+miss*2+nw*2+hit*0.2+200*12);
+  var c={q:q,pre:pre,nw:nw,total:total,hit:hit,inCost:inCost,dDelay:dDelay};
+  var btn=this;btn.disabled=true;
+  FLOW.forEach(function(s,i){
+    setTimeout(function(){
+      var el=document.getElementById('fs'+i);
+      el.classList.add('on');
+      el.querySelector('.detail').innerHTML=s.det(c);
+      if(i===FLOW.length-1){
+        btn.disabled=false;
+        var bc=document.getElementById('billCard');bc.style.display='block';
+        document.getElementById('billTable').innerHTML='<tr><th>项目</th><th>token</th><th>单价（每千 token）</th><th>小计</th></tr>'+
+          '<tr><td>命中输入（折扣）</td><td class="num">'+hit+'</td><td class="num">¥0.0010</td><td class="num">¥'+(hit*0.1/1000*0.01).toFixed(4)+'</td></tr>'+
+          '<tr><td>未命中输入</td><td class="num">'+(miss+nw.length)+'</td><td class="num">¥0.0100</td><td class="num">¥'+((miss+nw.length)/1000*0.01).toFixed(4)+'</td></tr>'+
+          '<tr><td>输出</td><td class="num">200</td><td class="num">¥0.0300</td><td class="num">¥0.0060</td></tr>'+
+          '<tr><td><b>合计</b></td><td class="num"><b>'+(total+200)+'</b></td><td></td><td class="num"><b>¥'+(inCost+0.006).toFixed(4)+'</b></td></tr>';
+      }
+    },i*650);
+  });
+};
+
+document.querySelectorAll('.tab').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');
+    document.getElementById('p-'+b.dataset.t).classList.add('active');
+  };
+});
+</script>
+</body>
+</html>
