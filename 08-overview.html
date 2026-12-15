@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型是怎么学会认植物的 · 小学生也能看懂版</title>
+<style>
+:root{
+  --bg:#fff7e8; --paper:#ffffff; --ink:#2b2733; --ink2:#5d576b; --ink3:#8d879a;
+  --line:#2f2a3a; --yellow:#ffd45c; --yellow-bg:#fff4c9;
+  --green:#2f9e6e; --green-bg:#e2f6ec; --blue:#3b82d6; --blue-bg:#e3f0fd;
+  --orange:#e8762c; --orange-bg:#ffeddc; --pink:#e2557f; --pink-bg:#ffe6ee;
+  --purple:#7b5fd0; --purple-bg:#efe9ff; --red:#d9483b; --red-bg:#ffe5e1;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); background-color:var(--bg);
+  background-image:radial-gradient(rgba(47,42,58,.07) 1.2px, transparent 1.2px);
+  background-size:26px 26px;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Segoe UI",Roboto,sans-serif;
+  font-size:17px; line-height:1.8; -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--yellow)}
+p{margin:0 0 10px}
+b,strong{font-weight:800}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px 60px}
+@media (max-width:640px){ .wrap{padding:0 12px 40px} }
+
+/* ── 顶部大标题 ── */
+.hero{padding:44px 0 6px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:center}
+@media (max-width:820px){ .hero{grid-template-columns:1fr;padding-top:30px} }
+.kicker{display:inline-block;background:var(--yellow);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-size:14px;font-weight:800;box-shadow:2px 2px 0 rgba(47,42,58,.16)}
+h1{font-size:clamp(28px,4.2vw,41px);line-height:1.25;margin:14px 0 10px;letter-spacing:.5px}
+.hero .sub{font-size:clamp(17px,2.2vw,20px);font-weight:800;color:var(--ink2);margin:0 0 14px}
+.hero .desc{font-size:18px;color:var(--ink2);margin:0}
+.hero-art{background:#fff;border:2px solid var(--line);border-radius:24px;padding:12px;box-shadow:5px 6px 0 rgba(47,42,58,.14)}
+.hero-art svg{display:block;width:100%;height:auto}
+
+/* ── 吸顶目录 ── */
+.tocbar{position:sticky;top:0;z-index:50;background:rgba(255,247,232,.94);backdrop-filter:blur(8px);border-bottom:2px solid rgba(47,42,58,.12);padding:10px 0;margin:18px 0 6px}
+.toc{display:flex;gap:8px;overflow-x:auto;max-width:980px;margin:0 auto;padding:0 20px;scrollbar-width:none}
+.toc::-webkit-scrollbar{display:none}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:800;padding:5px 12px;border:2px solid var(--line);border-radius:999px;background:#fff;box-shadow:2px 2px 0 rgba(47,42,58,.12);white-space:nowrap}
+.toc a:hover{background:var(--yellow)}
+
+/* ── 卡片与标题 ── */
+.card{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:24px;box-shadow:5px 6px 0 rgba(47,42,58,.14);padding:28px 30px 26px;margin:24px 0;scroll-margin-top:72px}
+@media (max-width:640px){ .card{padding:20px 16px 20px;border-radius:20px} }
+.sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.badge{font-size:14px;font-weight:800;padding:3px 12px;border:2px solid var(--line);border-radius:999px;box-shadow:2px 2px 0 rgba(47,42,58,.14);white-space:nowrap}
+.bg-yellow{background:var(--yellow)} .bg-green{background:#9bdcb9} .bg-blue{background:#a9cdf7}
+.bg-orange{background:#ffc99a} .bg-pink{background:#ffc2d4} .bg-purple{background:#d3c4ff}
+h2{font-size:clamp(21px,3.2vw,28px);line-height:1.35;margin:0}
+h3{font-size:19.5px;margin:28px 0 8px;padding-left:28px;position:relative;line-height:1.45}
+h3::before{content:"";position:absolute;left:0;top:.36em;width:15px;height:15px;border-radius:5px;background:var(--yellow);border:2px solid var(--line)}
+.lead{font-size:18.5px;color:var(--ink2);margin:8px 0 14px;font-weight:600}
+.small{font-size:14.5px;color:var(--ink3)}
+
+/* ── 表格 ── */
+.table-wrap{overflow-x:auto;border:2px solid var(--line);border-radius:16px;margin:12px 0 8px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:16px;min-width:420px}
+th{background:#f4f0fd;text-align:left;padding:10px 14px;border-bottom:2px solid var(--line);font-weight:800;white-space:nowrap}
+.flow .flow--six .step,.flow.flow--six .step{flex:1 1 92px;font-size:14.5px;padding:9px 5px}
+.flow.flow--six .arr{font-size:17px;padding:0}
+.table-wrap table.nw1 td:first-child{white-space:nowrap}
+.table-wrap table.nw2 td:nth-child(2){white-space:nowrap}
+#lossRange{accent-color:#e8762c}
+td{padding:10px 14px;border-bottom:1px solid #e9e3f2;vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even) td{background:#fcfaff}
+
+/* ── 提示框 ── */
+.note{border-radius:16px;padding:14px 18px;margin:14px 0;border:2px solid var(--line);box-shadow:3px 3px 0 rgba(47,42,58,.1)}
+.note .nt{font-weight:800;margin-bottom:2px;display:flex;align-items:center;gap:8px;font-size:16.5px}
+.note p{margin:0 0 6px}
+.note p:last-child{margin-bottom:0}
+.n-info{background:var(--blue-bg)} .n-warn{background:var(--orange-bg)} .n-ok{background:var(--green-bg)} .n-purple{background:var(--purple-bg)} .n-pink{background:var(--pink-bg)}
+.takeaway{margin-top:20px;background:var(--yellow-bg);border:2px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:3px 3px 0 rgba(47,42,58,.12);font-weight:700;font-size:17px;line-height:1.75}
+.takeaway .tk{display:inline-block;background:var(--yellow);border:2px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:800;padding:1px 10px;margin-right:8px;vertical-align:2px}
+
+/* ── 大数字卡 / 角色卡 / 闯关图 ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.stat{border:2px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff;box-shadow:3px 3px 0 rgba(47,42,58,.1)}
+.stat b{display:block;font-size:23px;line-height:1.35}
+.stat span{font-size:14px;color:var(--ink2);line-height:1.55;display:block}
+.s-y{background:#fff7d6} .s-g{background:#e8f8ee} .s-b{background:#eaf3fe} .s-p{background:#f3edff}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+.role{border:2px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:3px 4px 0 rgba(47,42,58,.1);background:#fff}
+.role .rt{font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.role p{margin:0;font-size:15.5px;color:var(--ink2)}
+.ric{width:34px;height:34px;border-radius:12px;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;flex:none}
+.journey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+@media (max-width:860px){ .journey{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:460px){ .journey{grid-template-columns:1fr} }
+.jstep{border:2px solid var(--line);border-radius:16px;padding:12px;background:#fff;box-shadow:3px 4px 0 rgba(47,42,58,.1)}
+.jstep .jn{font-family:ui-monospace,Consolas,monospace;font-size:13px;font-weight:800;color:#fff;border:2px solid var(--line);border-radius:999px;width:25px;height:25px;display:flex;align-items:center;justify-content:center;background:var(--c,#7b5fd0);margin-bottom:6px}
+.jstep b{display:block;font-size:16.5px;margin-bottom:2px}
+.jstep span{font-size:14.5px;color:var(--ink2);line-height:1.6;display:block}
+.loopnote{font-size:15.5px;color:var(--ink2);font-weight:700;text-align:center;margin:6px 0 0}
+
+/* ── 流程图 ── */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:14px 0;justify-content:center}
+.flow .step{flex:1 1 118px;max-width:220px;min-width:104px;border:2px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center;font-weight:800;font-size:15.5px;line-height:1.45;display:flex;flex-direction:column;justify-content:center;box-shadow:2px 3px 0 rgba(47,42,58,.1);background:#fff}
+.flow .step small{display:block;font-weight:500;font-size:12.5px;color:var(--ink2);margin-top:2px}
+.flow .arr{flex:none;display:flex;align-items:center;font-weight:900;font-size:20px;color:var(--ink2);padding:0 1px}
+.layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+.layer{border:2px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff;box-shadow:3px 3px 0 rgba(47,42,58,.1)}
+.layer .ln{font-size:12.5px;font-weight:800;color:#fff;display:inline-block;padding:1px 9px;border-radius:999px;margin-bottom:6px}
+.layer b{display:block;font-size:16.5px;margin-bottom:2px}
+.layer span{font-size:15px;color:var(--ink2);line-height:1.65}
+
+/* ── 动手试一试 ── */
+.demo{border:2px solid var(--line);border-radius:18px;background:#fbf8ff;padding:16px 18px 18px;margin:14px 0;box-shadow:4px 4px 0 rgba(47,42,58,.1)}
+.demo-title{font-weight:800;font-size:16.5px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.pill{display:inline-block;font-size:13px;font-weight:800;border:2px solid var(--line);border-radius:999px;padding:1px 10px;box-shadow:1px 1px 0 rgba(47,42,58,.15);white-space:nowrap}
+.p-yellow{background:var(--yellow)} .p-green{background:#9bdcb9} .p-blue{background:#a9cdf7}
+.p-orange{background:#ffc99a} .p-purple{background:#d3c4ff} .p-pink{background:#ffc2d4}
+input[type=range]{width:100%;height:28px;cursor:pointer}
+.btn{font:inherit;font-weight:800;font-size:15px;border:2px solid var(--line);border-radius:12px;padding:7px 14px;background:#fff;box-shadow:2px 3px 0 rgba(47,42,58,.14);cursor:pointer;color:var(--ink)}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:3px 4px 0 rgba(47,42,58,.16)}
+.btn:active{transform:translate(1px,2px);box-shadow:1px 1px 0 rgba(47,42,58,.14)}
+.btn-green{background:#9bdcb9} .btn-yellow{background:var(--yellow)} .btn-purple{background:#d3c4ff}
+.btn:focus-visible,.q-opt:focus-visible,.toc a:focus-visible{outline:3px solid #3b82d6;outline-offset:2px}
+
+/* 像素格 */
+.pixwrap{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:12px 0}
+.pixgrid{display:grid;grid-template-columns:repeat(12,24px);gap:2px;padding:6px;border:2px solid var(--line);border-radius:12px;background:#fff;box-shadow:3px 3px 0 rgba(47,42,58,.1);flex:none}
+.pix{width:24px;height:24px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;font-family:ui-monospace,Consolas,monospace;font-weight:700;line-height:1}
+.pixcap{flex:1 1 200px;font-size:15.5px;color:var(--ink2);margin:0}
+@media (max-width:440px){ .pixgrid{grid-template-columns:repeat(12,21px)} .pix{width:21px;height:21px;font-size:7px} }
+
+/* softmax 演示 */
+.smax-row{display:grid;grid-template-columns:66px minmax(0,1fr) 60px;align-items:center;gap:4px 10px;margin:10px 0}
+.sname{font-weight:800;font-size:15.5px}
+.smax-row input[type=range]{accent-color:var(--c,#7b5fd0);margin:0}
+.spct{font-family:ui-monospace,Consolas,monospace;text-align:right;font-size:16px;color:var(--c,#7b5fd0)}
+.sbar{grid-column:2 / 4;height:18px;background:#efe9f9;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:var(--c,#7b5fd0);border-radius:999px;transition:width .12s ease}
+.smax-foot{margin-top:10px;font-size:15.5px;color:var(--ink2);border-top:2px dashed #d9d0ee;padding-top:8px}
+
+/* 损失演示 */
+.loss-meter{height:20px;border:2px solid var(--line);border-radius:999px;background:#fff;overflow:hidden;margin:6px 0 10px}
+.loss-meter i{display:block;height:100%;width:30%;background:linear-gradient(90deg,#ffd166,#e8762c,#d9483b);border-radius:999px;transition:width .12s ease;min-width:6px}
+.loss-out{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16.5px}
+.loss-out b{font-family:ui-monospace,Consolas,monospace;font-size:21px;color:#c4531a}
+.tag{font-size:13.5px;font-weight:800;border:2px solid var(--line);border-radius:999px;padding:1px 10px;background:#fff;white-space:nowrap}
+
+/* 梯度下降演示 */
+.gd-svg{width:100%;height:auto;display:block;background:#fff;border:2px solid var(--line);border-radius:14px}
+.gd-svg text{font-family:inherit}
+.gdt{font-size:14px;fill:#8d879a}
+.gd-ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.gd-ctrl label{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex:1 1 240px}
+.gd-ctrl label input{flex:1;accent-color:#2f9e6e}
+.gd-read{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:16px}
+.gd-read b{font-family:ui-monospace,Consolas,monospace;font-size:18px}
+.gd-msg{margin-top:6px;font-size:15px;font-weight:700;color:var(--ink2);min-height:1.7em}
+.gd-msg.bad{color:#b83a2c}
+
+/* 三种诊断卡 */
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}
+.case{border:2px solid var(--line);border-radius:18px;padding:14px 16px;background:#fff;box-shadow:4px 4px 0 rgba(47,42,58,.12);display:flex;flex-direction:column;gap:6px}
+.case .ch{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17.5px}
+.case .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);flex:none}
+.case .cnum{font-family:ui-monospace,Consolas,monospace;font-size:14.5px;color:var(--ink2);background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px 8px;line-height:1.6}
+.case p{margin:0;font-size:15.5px;color:var(--ink2)}
+.case .fix{font-size:14.5px;font-weight:700;color:var(--ink)}
+.c-under{background:#eef5ff} .c-good{background:#eefaf3} .c-over{background:#fff1ec}
+
+/* 图表 */
+.chart-wrap{margin:14px 0;border:2px solid var(--line);border-radius:18px;background:#fff;padding:12px 10px 8px;box-shadow:4px 4px 0 rgba(47,42,58,.1);overflow-x:auto}
+.chart-wrap svg{display:block;width:100%;min-width:560px;height:auto}
+.chart-wrap svg text{font-family:inherit}
+.chart-cap{text-align:center;font-size:15px;color:var(--ink2);margin:4px 0 0}
+
+/* 小测验 */
+.quiz .q{border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0;background:#fff;box-shadow:3px 4px 0 rgba(47,42,58,.1)}
+.q-title{font-weight:800;font-size:16.5px;margin-bottom:8px}
+.q-opts{display:grid;gap:8px}
+.q-opt{font:inherit;text-align:left;font-size:15.5px;border:2px solid var(--line);border-radius:12px;padding:9px 12px;background:#fbf9ff;cursor:pointer;color:var(--ink);display:flex;gap:9px;align-items:flex-start;line-height:1.55}
+.q-opt:hover:not(:disabled){background:#f3edff}
+.q-opt .mk{flex:none;font-weight:900;width:23px;height:23px;border-radius:50%;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:13px;background:#fff;margin-top:1px}
+.q-opt.right{background:#e2f6ec;border-color:#1f7a55}
+.q-opt.right .mk{background:#2f9e6e;color:#fff;border-color:#1f7a55}
+.q-opt.wrong{background:#ffe5e1;border-color:#b83a2c}
+.q-opt.wrong .mk{background:#d9483b;color:#fff;border-color:#b83a2c}
+.q-opt:disabled{cursor:default}
+.q-why{display:none;margin-top:10px;font-size:15px;background:#fff7d6;border:2px dashed var(--line);border-radius:12px;padding:8px 12px}
+.q-why.show{display:block}
+.quiz-score{font-weight:800;font-size:17px;text-align:center;margin-top:12px}
+
+/* 小词典 */
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:14px 0}
+.gitem{border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+.gitem dt{font-weight:800;font-size:15.5px;color:#4a3aa8}
+.gitem dd{margin:2px 0 0;font-size:14.5px;color:var(--ink2);line-height:1.65}
+footer{text-align:center;font-size:14px;color:var(--ink3);padding:26px 10px 10px;line-height:1.8}
+@media (max-width:520px){
+  table{min-width:0;font-size:15px}
+  th{white-space:normal}
+  th,td{padding:8px 10px}
+  .card{box-shadow:3px 4px 0 rgba(47,42,58,.14)}
+  .demo{padding:14px 12px 16px}
+  .role,.case,.layer,.jstep,.gitem{box-shadow:2px 3px 0 rgba(47,42,58,.1)}
+}
+@media (max-width:370px){
+  .pixgrid{grid-template-columns:repeat(12,18px)}
+  .pix{width:18px;height:18px;font-size:6px}
+}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} .sbar i,.loss-meter i{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ───────── 顶部 ───────── -->
+<header class="hero">
+  <div>
+    <span class="kicker">写给小学生也能看懂的 AI 说明书</span>
+    <h1>模型是怎么学会认植物的？</h1>
+    <p class="sub">一张花的照片，到电脑说出「这是蒲公英」的完整旅程</p>
+    <p class="desc">手机拍一朵花，它怎么知道这是蒲公英还是玫瑰？其实电脑（下面叫它「小机」）学认花，和小朋友学认花一模一样：<b>做练习题 → 对答案 → 改错 → 再做一遍</b>。只不过小机一秒钟能做几万次。下面我们就跟着小机，一站一站走完全程。</p>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 320 212" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="160" cy="186" rx="132" ry="12" fill="#e8f3e2"/>
+      <!-- 蒲公英 -->
+      <path d="M60 98 L60 178" stroke="#3d8b4f" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="46" cy="148" rx="15" ry="6" fill="#5fb36f" transform="rotate(-28 46 148)"/>
+      <ellipse cx="74" cy="162" rx="15" ry="6" fill="#5fb36f" transform="rotate(24 74 162)"/>
+      <g transform="translate(60 82)">
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(0)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(45)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(90)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(135)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(180)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(225)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(270)"/>
+        <ellipse cx="0" cy="-24" rx="7" ry="16" fill="#ffc93c" transform="rotate(315)"/>
+        <circle r="13" fill="#f2a51e" stroke="#2f2a3a" stroke-width="2"/>
+      </g>
+      <!-- 玫瑰 -->
+      <path d="M160 118 L160 178" stroke="#3d8b4f" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="144" cy="152" rx="15" ry="6" fill="#5fb36f" transform="rotate(-26 144 152)"/>
+      <ellipse cx="176" cy="164" rx="15" ry="6" fill="#5fb36f" transform="rotate(24 176 164)"/>
+      <circle cx="160" cy="88" r="28" fill="#ff8fb1" stroke="#2f2a3a" stroke-width="2"/>
+      <circle cx="160" cy="88" r="19" fill="#ff6f9c"/>
+      <circle cx="160" cy="88" r="11" fill="#ff4f86"/>
+      <circle cx="160" cy="88" r="4.5" fill="#ffe0ea"/>
+      <!-- 三叶草 -->
+      <path d="M260 100 L260 178" stroke="#3d8b4f" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="260" cy="72" r="17" fill="#4caf7d" stroke="#2f2a3a" stroke-width="2"/>
+      <circle cx="242" cy="92" r="17" fill="#4caf7d" stroke="#2f2a3a" stroke-width="2"/>
+      <circle cx="278" cy="92" r="17" fill="#4caf7d" stroke="#2f2a3a" stroke-width="2"/>
+      <circle cx="260" cy="86" r="6" fill="#2f9e6e"/>
+      <text x="60" y="203" text-anchor="middle" font-size="12" font-weight="800" fill="#5d576b">蒲公英 · 0号</text>
+      <text x="160" y="203" text-anchor="middle" font-size="12" font-weight="800" fill="#5d576b">玫瑰 · 1号</text>
+      <text x="260" y="203" text-anchor="middle" font-size="12" font-weight="800" fill="#5d576b">三叶草 · 2号</text>
+    </svg>
+  </div>
+</header>
+
+<!-- ───────── 目录 ───────── -->
+<div class="tocbar">
+  <nav class="toc" aria-label="目录">
+    <a href="#s0">先看全貌</a>
+    <a href="#s1">1 变数字</a>
+    <a href="#s2">2 怎么看图</a>
+    <a href="#s3">3 猜一次</a>
+    <a href="#s4">4 算错多少</a>
+    <a href="#s5">5 改正错误</a>
+    <a href="#s6">6 一批批学</a>
+    <a href="#s7">7 模拟考</a>
+    <a href="#s8">8 下诊断</a>
+    <a href="#s9">9 时间线</a>
+    <a href="#s10">小测验</a>
+    <a href="#s11">小词典</a>
+  </nav>
+</div>
+
+<main>
+
+<!-- ───────── 先看全貌 ───────── -->
+<section class="card" id="s0">
+  <div class="sec-head"><span class="badge bg-yellow">先看全貌</span><h2>整件事像一条五站的闯关路线</h2></div>
+  <p class="lead">先别管细节，记住这五站，你就抓住了全部。</p>
+  <div class="journey">
+    <div class="jstep"><span class="jn" style="--c:#e8a200">1</span><b>变数字</b><span>照片变成一堆像素数字；花名变成 0、1、2 的编号。</span></div>
+    <div class="jstep"><span class="jn" style="--c:#e8762c">2</span><b>猜一次</b><span>小机给每种花打分，再用 softmax 把分数变成概率。</span></div>
+    <div class="jstep"><span class="jn" style="--c:#d9557e">3</span><b>算错多少</b><span>「老师」用损失给小机扣分：错得越狠，扣得越多。</span></div>
+    <div class="jstep"><span class="jn" style="--c:#7b5fd0">4</span><b>改一点点</b><span>顺着「方向牌」（梯度），把身体里的小旋钮拧对一点。</span></div>
+    <div class="jstep"><span class="jn" style="--c:#2f9e6e">5</span><b>做检查</b><span>拿「练习册」和「模拟考」各算一次错分，看是真懂还是背答案。</span></div>
+  </div>
+  <p class="loopnote">第 2 → 3 → 4 站会不断循环，重复几万次；第 5 站用来检查学得好不好。</p>
+
+  <h3>先认识三个角色</h3>
+  <div class="roles">
+    <div class="role">
+      <div class="rt"><span class="ric" style="background:#d3c4ff">机</span>小机（模型）</div>
+      <p>它身体里有上千万个可以拧的「小旋钮」，负责看图、猜答案。刚开始旋钮乱转，只会瞎猜。</p>
+    </div>
+    <div class="role">
+      <div class="rt"><span class="ric" style="background:#ffc99a">师</span>老师（损失函数）</div>
+      <p>负责批改。它不管你给别的花打了多少分，只看你给「正确答案」多少概率，然后扣分。</p>
+    </div>
+    <div class="role">
+      <div class="rt"><span class="ric" style="background:#a9cdf7">卷</span>练习册和考卷（数据集）</div>
+      <p>负责出题：练习册（训练集）让小机反复练；模拟考（验证集）考它没见过的题；期末考（测试集）最后只考一次。</p>
+    </div>
+  </div>
+  <div class="takeaway"><span class="tk">一句话记住</span>小机学习 = 猜一次 → 被扣分 → 把旋钮改一点 → 再猜一次，重复几万次；最后用没见过的题检查它是真懂还是死记。</div>
+</section>
+
+<!-- ───────── 第 1 站 ───────── -->
+<section class="card" id="s1">
+  <div class="sec-head"><span class="badge bg-yellow">第 1 站</span><h2>把照片和答案，先变成数字</h2></div>
+  <p class="lead">小机不认字，也不认识照片。在它眼里，世界上只有数字。所以第一步，要把「照片」和「答案」都翻译成数字。</p>
+
+  <h3>照片 = 一张写满数字的格子纸</h3>
+  <p>把照片放大再放大，会看到它是由一个个小方格拼成的，这些小方格叫<b>像素</b>。每个像素用一个 0～255 的数字表示有多亮：0 是最黑，255 是最亮。彩色照片还要分别记下红、绿、蓝三种颜色的亮度，所以<b>一个像素 = 3 个数字</b>。</p>
+  <div class="pixwrap">
+    <div class="pixgrid" id="pixGrid" aria-hidden="true"></div>
+    <p class="pixcap">左边是一张 12×12 的「迷你照片」：格子越亮，里面的数字越大；越黑，数字越接近 0。<br>真实的照片可比这大得多：</p>
+  </div>
+  <div class="stats">
+    <div class="stat s-y"><b>224 × 224</b><span>一张照片有这么多行和列的小格子</span></div>
+    <div class="stat s-b"><b>× 3</b><span>每个格子要记 红、绿、蓝 3 个数字</span></div>
+    <div class="stat s-g"><b>≈ 150,528</b><span>一共约 15 万个数字，这就是小机「看到」的照片</span></div>
+    <div class="stat s-p"><b>0 ～ 255</b><span>每个数字的范围：0 最黑，255 最亮</span></div>
+  </div>
+
+  <h3>答案 = 一个编号（就像学号）</h3>
+  <p>小机也不认识「蒲公英」三个字。那就给每种花发一个编号，像给同学发学号一样：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>花的名字</th><th>发给它的编号</th><th>小机看到的是</th></tr></thead>
+    <tbody>
+      <tr><td>蒲公英</td><td>0 号</td><td>答案 = 0</td></tr>
+      <tr><td>玫瑰</td><td>1 号</td><td>答案 = 1</td></tr>
+      <tr><td>三叶草</td><td>2 号</td><td>答案 = 2</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note n-info">
+    <div class="nt">为什么用编号？编号顺序能随便换吗？</div>
+    <p>编号顺序是程序按文件夹名字的字母顺序排出来的。学习时和认花时必须用同一套编号：如果学习时「蒲公英 = 0 号」，认的时候却把 0 号当成玫瑰，就会<b>张冠李戴</b>——把蒲公英认成玫瑰，自己还不知道错在哪。页面显示时，再把编号翻译回中文名。</p>
+  </div>
+
+  <h3>小机 = 一大堆可以拧的小旋钮</h3>
+  <p>小机身体里有上千万个可以调节的小数，叫<b>参数</b>（也叫权重）。你可以把它们想象成上千万个小旋钮：刚开始旋钮乱转，小机只能瞎猜；「学习」就是慢慢把这些旋钮拧到合适的位置——让猜对的旋钮组合更「响」，让猜错的更「轻」。</p>
+  <div class="takeaway"><span class="tk">一句话记住</span>照片 → 一堆 0～255 的数字；花名 → 0、1、2 的编号；小机 → 一堆等着被调好的小旋钮。</div>
+</section>
+
+<!-- ───────── 第 2 站 ───────── -->
+<section class="card" id="s2">
+  <div class="sec-head"><span class="badge bg-orange">第 2 站</span><h2>小机怎么「看」一张图？—— 像侦探拼线索</h2></div>
+  <p class="lead">小机不是一眼就认出「这是蒲公英」。它更像一个侦探：先看到颜色和边缘，再拼出一小片花瓣，最后拼出整朵花。</p>
+  <div class="flow" aria-label="图像识别的五个层级">
+    <div class="step" style="background:#fff7d6">像素数字<small>第 1 层</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#ffe9d2">边缘和颜色<small>第 2 层</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#ffe0ea">局部形状<small>第 3 层</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#e9e2fb">花的轮廓<small>第 4 层</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#e0f3e8">类别分数<small>第 5 层</small></div>
+  </div>
+  <div class="layers">
+    <div class="layer"><span class="ln" style="background:#e8a200">第 1 层</span><b>像素数字</b><span>照片在它眼里，就是那张写满数字的格子纸。</span></div>
+    <div class="layer"><span class="ln" style="background:#e8762c">第 2 层</span><b>边缘和颜色</b><span>先找最显眼的变化：哪里颜色突然变了？比如黄色花瓣和绿色背景交界的那条线。</span></div>
+    <div class="layer"><span class="ln" style="background:#d9557e">第 3 层</span><b>局部形状</b><span>把边缘拼成小图案：「一小片细长的黄花瓣」「一个小圆点」。</span></div>
+    <div class="layer"><span class="ln" style="background:#7b5fd0">第 4 层</span><b>花的轮廓</b><span>把小图案拼成完整的花：一圈细长的黄花瓣，下面连着一根绿花茎。</span></div>
+    <div class="layer"><span class="ln" style="background:#2f9e6e">第 5 层</span><b>类别分数</b><span>最后给每种花打分：蒲公英几分、玫瑰几分、三叶草几分，交给下一站。</span></div>
+  </div>
+
+  <h3>为什么不用从零学起？——「高年级学长」帮忙</h3>
+  <p>如果每一层都从零学起，要看成千上万张图才学得会。好在前人已经训练好了一个「高年级学长」：它看过海量照片，早就认得边缘、颜色、形状这些通用线索。这个已经学好的模型叫<b>预训练模型</b>。</p>
+  <p>我们只要教它最后几步：把这些线索组合成「蒲公英 / 玫瑰 / 三叶草」。所以只需要改<b>最后几层</b>，又快又准，不需要很多照片也能学会。</p>
+  <div class="takeaway"><span class="tk">一句话记住</span>一层一层，把简单的颜色和边缘拼成复杂的花；低层的通用本领直接用别人练好的，我们只改最后几层。</div>
+</section>
+
+<!-- ───────── 第 3 站 ───────── -->
+<section class="card" id="s3">
+  <div class="sec-head"><span class="badge bg-pink">第 3 站</span><h2>先猜一次：给每种花打分，再变成概率</h2></div>
+  <p class="lead">小机看完图，会给每种花打一个「原始分数」。分数可大可小，也不会加起来刚好等于 1。接下来用一个小魔法——<b>softmax</b>——把分数变成概率。</p>
+  <p>可以把三个分数想成三个同学考了多少分，softmax 算出「每个人占总分的百分之几」。不管原始分数是多少，三个百分比加起来<b>一定是 100%</b>。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>类别</th><th>原始分数</th><th>softmax 概率</th><th>说人话</th></tr></thead>
+    <tbody>
+      <tr><td>蒲公英</td><td>2.1</td><td><b>0.70</b></td><td>70% 可能是蒲公英</td></tr>
+      <tr><td>玫瑰</td><td>0.8</td><td>0.19</td><td>19% 可能是玫瑰</td></tr>
+      <tr><td>三叶草</td><td>0.3</td><td>0.11</td><td>11% 可能是三叶草</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">（表中分数和概率是示意值，用来帮助理解。）</p>
+
+  <div class="demo" id="softmaxDemo">
+    <div class="demo-title"><span class="pill p-purple">动手试一试</span>拖一拖滑块，改一改原始分数，看概率怎么跟着变</div>
+    <div class="smax-row" style="--c:#e8a200">
+      <span class="sname">蒲公英</span>
+      <input type="range" min="-3" max="5" step="0.1" value="2.1" aria-label="蒲公英的原始分数">
+      <b class="spct">70%</b>
+      <div class="sbar"><i></i></div>
+    </div>
+    <div class="smax-row" style="--c:#e2557f">
+      <span class="sname">玫瑰</span>
+      <input type="range" min="-3" max="5" step="0.1" value="0.8" aria-label="玫瑰的原始分数">
+      <b class="spct">19%</b>
+      <div class="sbar"><i></i></div>
+    </div>
+    <div class="smax-row" style="--c:#2f9e6e">
+      <span class="sname">三叶草</span>
+      <input type="range" min="-3" max="5" step="0.1" value="0.3" aria-label="三叶草的原始分数">
+      <b class="spct">11%</b>
+      <div class="sbar"><i></i></div>
+    </div>
+    <div class="smax-foot">三个概率加起来永远是 <b id="smaxSum">100%</b> ｜ 现在模型会猜：<b id="smaxGuess">蒲公英（把握 0.70）</b></div>
+  </div>
+
+  <p>概率最大的那一类，就是小机的猜测。这里它猜「蒲公英」，把握 0.70，也就是 70%。这一步有个正式名字叫<b>前向传播</b>：把图片从第一层一路传到最后一层，向前走一遍，得到答案。</p>
+  <div class="note n-warn">
+    <div class="nt">特别提醒：0.70 不是「正确率」！</div>
+    <p>它只是小机<b>这一次</b>的自信程度。就像你考试时说「我 70% 确定这题选 B」，不代表你一定做对。小机也可能很自信地猜错——所以下一站要请老师来扣分。</p>
+  </div>
+  <div class="takeaway"><span class="tk">一句话记住</span>打分 → softmax 变成概率（加起来 100%）→ 概率最大的就是答案。这次猜蒲公英，把握 70%。</div>
+</section>
+
+<!-- ───────── 第 4 站 ───────── -->
+<section class="card" id="s4">
+  <div class="sec-head"><span class="badge bg-orange">第 4 站</span><h2>老师批改：这次猜错多少？—— 损失</h2></div>
+  <p class="lead">小机猜完了，得有老师来批改。老师的名字叫<b>损失</b>。有趣的是：老师不管你给别的花打了多少分，只看你给「正确答案那一类」多少概率。</p>
+  <div class="note n-purple">
+    <div class="nt">扣分公式（看不懂符号也没关系）</div>
+    <p style="font-size:19px;font-weight:800;font-family:ui-monospace,Consolas,monospace">损失 = −log(正确答案的概率)</p>
+    <p>把它当成一台「扣分机器」：投入「给正确答案的概率」，吐出一个扣分数字。概率给得高，扣得少；给得低，扣得狠。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>给正确答案的概率</th><th>损失值（扣多少分）</th><th>老师的评语</th></tr></thead>
+    <tbody>
+      <tr><td>0.9</td><td>0.11</td><td>猜得准，扣很少</td></tr>
+      <tr><td>0.7</td><td>0.36</td><td>还不错</td></tr>
+      <tr><td>0.5</td><td>0.69</td><td>有点犹豫</td></tr>
+      <tr><td>0.1</td><td>2.30</td><td>错得离谱，扣很重</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">（用自然对数计算，数值为示意。）</p>
+
+  <div class="demo" id="lossDemo">
+    <div class="demo-title"><span class="pill p-orange">动手试一试</span>拖动滑块：给「正确答案」的概率越低，扣分涨得越快</div>
+    <p style="margin:0 0 2px;font-size:16px">给正确答案的概率 p = <b id="lossP" style="font-family:ui-monospace,Consolas,monospace">0.50</b></p>
+    <input type="range" id="lossRange" min="0.01" max="1" step="0.01" value="0.5" aria-label="给正确答案的概率">
+    <div class="loss-meter" aria-hidden="true"><i id="lossFill"></i></div>
+    <div class="loss-out">损失 = −log(<span id="lossP2" style="font-family:ui-monospace,Consolas,monospace">0.50</span>) = <b id="lossVal">0.69</b> <span class="tag" id="lossDesc">有点犹豫</span></div>
+  </div>
+
+  <div class="note n-info">
+    <div class="nt">为什么用 log？—— 让「错得越离谱，扣分涨得越快」</div>
+    <p>对比一下就明白了：概率从 0.9 掉到 0.5，损失从 0.11 涨到 0.69，变成 6 倍多；概率从 0.5 再掉到 0.1，损失从 0.69 涨到 2.30，又涨了 3 倍多。猜得越离谱，惩罚涨得越猛。</p>
+    <p>这样小机就不敢乱猜，也不敢「模棱两可」，必须给正确答案一个很高的概率。训练日志里那个一小格一小格往下掉的数字，就是平均损失：<b>越小，说明错得越少</b>。</p>
+  </div>
+  <div class="takeaway"><span class="tk">一句话记住</span>损失就是「这次错得有多严重」的分数：只看给正确答案的概率，概率越高扣得越少。</div>
+</section>
+
+<!-- ───────── 第 5 站 ───────── -->
+<section class="card" id="s5">
+  <div class="sec-head"><span class="badge bg-purple">第 5 站</span><h2>改正错误：顺着「方向牌」把旋钮拧对一点点</h2></div>
+  <p class="lead">被扣了分之后，小机要真的变聪明。办法和小朋友订正错题一样：想一想哪里错了，把答案改一点，再做一遍。</p>
+  <div class="flow" aria-label="训练循环">
+    <div class="step" style="background:#ffe0ea">算损失<small>知道这次扣多少</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#e9e2fb">算梯度<small>每个旋钮该往哪调？</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#e0f3e8">调参数<small>按学习率挪一小步</small></div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#fff7d6">再猜一次<small>回到「算损失」</small></div>
+  </div>
+  <div class="table-wrap"><table class="nw1">
+    <thead><tr><th>名字</th><th>它是什么</th><th>用小朋友的话说</th></tr></thead>
+    <tbody>
+      <tr><td><b>反向传播</b></td><td>从损失出发，往回追查每个参数的责任</td><td>从「被扣分」出发，倒着问：是哪些小旋钮害的？各负多少责任？</td></tr>
+      <tr><td><b>梯度</b></td><td>损失对每个参数变化的反应方向和快慢</td><td>一块「方向提示牌」：把这个旋钮调大一点，损失会变大还是变小？变化有多快？</td></tr>
+      <tr><td><b>梯度下降</b></td><td>沿着梯度的反方向，把参数改一小步</td><td>蒙着眼睛下山：用脚感受哪边低（梯度），往低的一边迈一小步（学习率）。山脚 = 损失最小的地方。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>具体算一次：把 0.50 调到 0.46</h3>
+  <p>假设有一个参数 w，控制「看到放射状黄瓣 → 猜蒲公英」的强度。这次老师扣了分，我们一步一步改它：</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>量</th><th>数值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>当前参数 w</td><td>0.50</td><td>调整前的判断强度</td></tr>
+      <tr><td>当前损失</td><td>0.80</td><td>这次猜错的分数</td></tr>
+      <tr><td>梯度</td><td>+0.40</td><td>w 调大时损失会变大 → 所以应该反过来往小调</td></tr>
+      <tr><td>学习率</td><td>0.10</td><td>每步迈多大：一步走 0.10 × 0.40 = 0.04</td></tr>
+      <tr><td><b>新参数 w</b></td><td><b>0.46</b></td><td><b>0.50 − 0.10 × 0.40 = 0.46</b></td></tr>
+    </tbody>
+  </table></div>
+  <p>参数朝梯度的<b>反方向</b>走一小步，下一轮损失就会下降一点。一次改一点点，重复几万次，小机就学会了。</p>
+
+  <div class="demo" id="gdDemo">
+    <div class="demo-title"><span class="pill p-green">动手试一试</span>蒙眼下山：点「走一步」，看小球怎么一步步挪到谷底</div>
+    <svg class="gd-svg" id="gdSvg" viewBox="0 0 640 280" role="img" aria-label="梯度下降示意：绿色曲线像一个山谷，最低点在 w 等于 1 附近；紫色小球从左侧山坡出发，每走一步都向低处移动">
+      <line x1="54" y1="246" x2="616" y2="246" stroke="#c9c1da" stroke-width="2"/>
+      <line x1="54" y1="172" x2="616" y2="172" stroke="#ece7f5" stroke-dasharray="4 5"/>
+      <line x1="54" y1="98" x2="616" y2="98" stroke="#ece7f5" stroke-dasharray="4 5"/>
+      <line x1="54" y1="24" x2="616" y2="24" stroke="#ece7f5" stroke-dasharray="4 5"/>
+      <text x="48" y="250" text-anchor="end" class="gdt">0</text>
+      <text x="48" y="176" text-anchor="end" class="gdt">1</text>
+      <text x="48" y="102" text-anchor="end" class="gdt">2</text>
+      <text x="48" y="28" text-anchor="end" class="gdt">3</text>
+      <text x="335" y="270" text-anchor="middle" class="gdt">参数 w 的大小（从 −0.6 到 2.6）　｜　纵轴：损失（越小越好）</text>
+      <path id="gdCurve" fill="none" stroke="#2f9e6e" stroke-width="4" stroke-linecap="round"/>
+      <line id="gdDrop" x1="0" y1="0" x2="0" y2="246" stroke="#7b5fd0" stroke-width="2" stroke-dasharray="4 5"/>
+      <circle id="gdDot" cx="0" cy="0" r="9" fill="#7b5fd0" stroke="#fff" stroke-width="3"/>
+      <text id="gdLabel" x="0" y="0" text-anchor="middle" font-weight="800" font-size="13" fill="#4a3aa8"></text>
+    </svg>
+    <div class="gd-ctrl">
+      <button class="btn btn-green" type="button" id="gdStep">走一步</button>
+      <button class="btn btn-purple" type="button" id="gdAuto">自动走</button>
+      <button class="btn btn-yellow" type="button" id="gdReset">重新开始</button>
+    </div>
+    <div class="gd-ctrl" style="margin-top:6px">
+      <label>学习率（每步迈多大）<input type="range" id="gdLr" min="0.05" max="1.10" step="0.05" value="0.10" aria-label="学习率"><b id="gdLrOut" style="font-family:ui-monospace,Consolas,monospace">0.10</b></label>
+    </div>
+    <div class="gd-read">当前参数 w = <b id="gdW">0.20</b>　｜　当前损失 = <b id="gdL">0.84</b>　｜　已经走了 <b id="gdSteps">0</b> 步</div>
+    <div class="gd-msg" id="gdMsg"></div>
+  </div>
+
+  <div class="note n-warn">
+    <div class="nt">学习率为什么最关键？</div>
+    <p><b>步子太大</b>（比如 1.0）：一下子跨过谷底，在两边来回横跳，甚至越跳越远，损失永远降不下来。你可以把上面滑块拉到 1.00 试试看。</p>
+    <p><b>步子太小</b>（比如 0.000001，写作 1e-6）：挪了半天还在原地，训再久也学不会。</p>
+    <p>所以常用 0.0001（写作 1e-4）开始试，再看着损失曲线把学习率调大或调小。</p>
+  </div>
+  <div class="takeaway"><span class="tk">一句话记住</span>反向传播算出每个旋钮的责任（梯度），梯度下降朝「损失变小」的方向迈一小步；步子大小就是学习率。</div>
+</section>
+
+<!-- ───────── 第 6 站 ───────── -->
+<section class="card" id="s6">
+  <div class="sec-head"><span class="badge bg-blue">第 6 站</span><h2>不急着改：看一小批图，再一起改</h2></div>
+  <p class="lead">如果每看一张图就改一次旋钮，参数会被一张图「带偏」，抖得很厉害。更稳的做法是：一次拿出一小批图（比如 32 张），把它们的损失求平均，再改一次。</p>
+  <div class="flow flow--six" aria-label="批量训练流程">
+    <div class="step">取一批 32 张</div><span class="arr" aria-hidden="true">→</span>
+    <div class="step">逐张前向算概率</div><span class="arr" aria-hidden="true">→</span>
+    <div class="step">对 32 张损失求平均</div><span class="arr" aria-hidden="true">→</span>
+    <div class="step">反向算梯度</div><span class="arr" aria-hidden="true">→</span>
+    <div class="step" style="background:#e0f3e8">更新一次参数</div><span class="arr" aria-hidden="true">→</span>
+    <div class="step">换下一批</div>
+  </div>
+  <div class="roles">
+    <div class="role" style="background:#eef5ff">
+      <div class="rt"><span class="ric" style="background:#a9cdf7">批</span>batch（批）</div>
+      <p>一次拿多少张图算完，才更新一次参数。这里一次 32 张，就叫 batch size = 32。</p>
+    </div>
+    <div class="role" style="background:#eefaf3">
+      <div class="rt"><span class="ric" style="background:#9bdcb9">轮</span>epoch（轮）</div>
+      <p>把所有训练图从头到尾完整地学一遍。比如有 320 张图、每批 32 张，那 1 轮就是 10 批。</p>
+    </div>
+  </div>
+  <p>训练日志里每轮打印一次「平均损失」，就是这个循环跑完一整轮之后，所有图平均错得多少。它下降得顺不顺，是判断训练好不好的重要线索。</p>
+  <div class="takeaway"><span class="tk">一句话记住</span>一张一张改太抖，一批一批改更稳：batch 是一次改所用的图数，epoch 是全部训练图学一遍。</div>
+</section>
+
+<!-- ───────── 第 7 站 ───────── -->
+<section class="card" id="s7">
+  <div class="sec-head"><span class="badge bg-green">第 7 站</span><h2>做模拟考：它是真懂了，还是只会背答案？</h2></div>
+  <p class="lead">小机把练习册背得滚瓜烂熟，不代表它真的会认花。要检查它是不是真懂，得像学校一样：用「没见过的题」考它。</p>
+  <div class="roles">
+    <div class="role" style="background:#fff7d6">
+      <div class="rt"><span class="ric" style="background:#ffd45c">练</span>训练集 = 练习册</div>
+      <p>小机反复做、反复订正的题，它<b>见过</b>。在它上面算出的错分，叫<b>训练损失</b>。</p>
+    </div>
+    <div class="role" style="background:#eef5ff">
+      <div class="rt"><span class="ric" style="background:#a9cdf7">模</span>验证集 = 模拟考</div>
+      <p>小机<b>从没见过</b>的题，用来平时检查学得怎么样。在它上面算出的错分，叫<b>验证损失</b>。</p>
+    </div>
+    <div class="role" style="background:#f3edff">
+      <div class="rt"><span class="ric" style="background:#d3c4ff">终</span>测试集 = 期末考</div>
+      <p>最后只用一次，考完就不能再改学习方法了，用来报告最终成绩。</p>
+    </div>
+  </div>
+  <p>关键动作来了：<b>同一套参数</b>（还是那个小机，不重新学），分别拿两组图各算一次损失，再相减：</p>
+  <div class="note n-purple">
+    <div class="nt">gap（差距）= 验证损失 − 训练损失</div>
+    <p>说人话：<b>模拟考比练习册多扣了多少分</b>。gap 越大，说明小机越怕「没见过的题」。</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>损失类型</th><th>用哪些图算</th><th>小机见过吗</th><th>代表什么</th></tr></thead>
+    <tbody>
+      <tr><td>训练损失</td><td>训练集（练习册）</td><td>见过，反复学过</td><td>对熟悉题的得分</td></tr>
+      <tr><td>验证损失</td><td>验证集（模拟考）</td><td>从未见过</td><td>对陌生题的得分</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note n-info">
+    <div class="nt">这个「差」为什么能说明问题？</div>
+    <p>小机对练过的题总是更准。如果它连<b>没见过的题</b>也差不多准，说明它学到了通用的规律——<b>真懂了</b>；如果练习题很准、模拟考差很多，说明它只是把练习册的答案背下来了——<b>死记硬背</b>。</p>
+  </div>
+  <div class="takeaway"><span class="tk">一句话记住</span>同一套参数，在「见过的题」和「没见过的题」上各算一次损失；两样都低又接近，才是真的学会了。</div>
+</section>
+
+<!-- ───────── 第 8 站 ───────── -->
+<section class="card" id="s8">
+  <div class="sec-head"><span class="badge bg-orange">第 8 站</span><h2>看数字下诊断：三种情况，对号入座</h2></div>
+  <p class="lead">训练程序会在最后 1/3 轮取平均值（因为刚开始还在乱撞，最后才比较稳定），然后拿出三个数字来判断：训练损失、验证损失、gap。就像医生看化验单一样，对号入座。</p>
+
+  <div class="cases">
+    <div class="case c-under">
+      <div class="ch"><span class="dot" style="background:#3b82d6"></span>欠拟合：还没学会</div>
+      <div class="cnum">训练 0.65 ｜ 验证 0.68 ｜ gap 0.03</div>
+      <p>两样都高，连练习题都没做好。像上课没听懂：练习册和模拟考都不及格。</p>
+      <p class="fix">办法：多学一点（多训练几轮、换更强的模型）。</p>
+    </div>
+    <div class="case c-good">
+      <div class="ch"><span class="dot" style="background:#2f9e6e"></span>恰到好处：真懂了</div>
+      <div class="cnum">训练 0.20 ｜ 验证 0.26 ｜ gap 0.06</div>
+      <p>两样都低，而且很接近。练习册和模拟考都考得好，学到了真本领。</p>
+      <p class="fix">这就是我们最想要的结果。</p>
+    </div>
+    <div class="case c-over">
+      <div class="ch"><span class="dot" style="background:#e8762c"></span>过拟合：在背答案</div>
+      <div class="cnum">训练 0.05 ｜ 验证 0.55 ｜ gap 0.50</div>
+      <p>练习册几乎满分，模拟考却考砸了。它没学规律，只是把练习册背下来了。</p>
+      <p class="fix">办法：别死记（早停、加正则）。</p>
+    </div>
+  </div>
+
+  <h3>程序实际用的判断规则（照抄逻辑，翻成人话）</h3>
+  <div class="table-wrap"><table class="nw2">
+    <thead><tr><th>先看条件</th><th>结论</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr><td>训练损失 &gt; 0.5 <b>并且</b> gap &lt; 0.2</td><td><b>欠拟合</b></td><td>连练习题都做不好（训练损失高），而且模拟考也没差多少（gap 小）→ 根本没学会。</td></tr>
+      <tr><td>gap &gt; 0.25 <b>或者</b> 验证损失「反弹」</td><td><b>过拟合</b></td><td>练习册和模拟考差太多（gap 大），或者越学模拟考越差（反弹）→ 在背答案。</td></tr>
+      <tr><td>两条都不满足</td><td><b>恰到好处</b></td><td>两样都低、又接近，真学会了。</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note n-warn">
+    <div class="nt">什么叫「验证损失反弹」？</div>
+    <p>验证损失本来在往下降，后来却掉头往上走，就像皮球落地又弹起来。程序里的算法是：<b>验证损失的最大值 − 最小值 &gt; 0.05</b>，并且<b>最后一轮比最小值高 0.03</b>。一旦反弹，就说明越学越差，是过拟合的警报。</p>
+  </div>
+  <div class="note n-ok">
+    <div class="nt">顺便认识两个「药方」</div>
+    <p><b>早停</b>：看到验证损失开始反弹，就及时停下来，别继续学了。</p>
+    <p><b>正则</b>（正则化）：给模型加一条「不许死记硬背」的约束，逼它去找更简单、更通用的规律（比如不许某个旋钮单独变得特别大）。</p>
+  </div>
+  <div class="takeaway"><span class="tk">一句话记住</span>都高、gap 小 → 欠拟合（没学会）；都低、很接近 → 恰到好处（真懂了）；一个很低一个高、gap 很大 → 过拟合（背答案）。</div>
+</section>
+
+<!-- ───────── 第 9 站 ───────── -->
+<section class="card" id="s9">
+  <div class="sec-head"><span class="badge bg-purple">第 9 站</span><h2>一条时间线，看过拟合是怎么发生的</h2></div>
+  <p class="lead">把同一批图训练很多轮，每一轮都记录训练损失和验证损失，就得到下面两条线。</p>
+  <figure class="chart-wrap" style="margin-left:0;margin-right:0">
+    <svg viewBox="0 0 640 330" role="img" aria-label="折线图：训练损失从第1轮的0.85一路降到第40轮的0.08；验证损失从0.86降到第10轮的0.48，之后反弹到第40轮的0.62">
+      <!-- 图例 -->
+      <rect x="64" y="8" width="22" height="5" rx="2.5" fill="#2f9e6e"/>
+      <text x="92" y="15" font-size="13" font-weight="700" fill="#5d576b">训练损失（练习册）</text>
+      <rect x="268" y="8" width="22" height="5" rx="2.5" fill="#e8762c"/>
+      <text x="296" y="15" font-size="13" font-weight="700" fill="#5d576b">验证损失（模拟考）</text>
+      <!-- 网格与刻度 -->
+      <line x1="54" y1="46" x2="616" y2="46" stroke="#ece7f5"/>
+      <line x1="54" y1="93.6" x2="616" y2="93.6" stroke="#ece7f5"/>
+      <line x1="54" y1="141.2" x2="616" y2="141.2" stroke="#ece7f5"/>
+      <line x1="54" y1="188.8" x2="616" y2="188.8" stroke="#ece7f5"/>
+      <line x1="54" y1="236.4" x2="616" y2="236.4" stroke="#ece7f5"/>
+      <line x1="54" y1="284" x2="616" y2="284" stroke="#8d879a" stroke-width="1.5"/>
+      <text x="44" y="46" text-anchor="end" dominant-baseline="central" font-size="12.5" fill="#8d879a">1.0</text>
+      <text x="44" y="93.6" text-anchor="end" dominant-baseline="central" font-size="12.5" fill="#8d879a">0.8</text>
+      <text x="44" y="141.2" text-anchor="end" dominant-baseline="central" font-size="12.5" fill="#8d879a">0.6</text>
+      <text x="44" y="188.8" text-anchor="end" dominant-baseline="central" font-size="12.5" fill="#8d879a">0.4</text>
+      <text x="44" y="236.4" text-anchor="end" dominant-baseline="central" font-size="12.5" fill="#8d879a">0.2</text>
+      <text x="44" y="284" text-anchor="end" dominant-baseline="central" font-size="12.5" fill="#8d879a">0</text>
+      <!-- 分岔线 -->
+      <line x1="334" y1="46" x2="334" y2="284" stroke="#b9aee0" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <text x="346" y="62" font-size="13" font-weight="800" fill="#7b5fd0">分岔点：第 10 轮之后</text>
+      <text x="346" y="80" font-size="12.5" fill="#8d879a">验证损失掉头向上 = 过拟合信号</text>
+      <!-- 训练损失折线 -->
+      <polyline points="90,81.7 212,153.1 334,200.7 456,231.6 578,265" fill="none" stroke="#2f9e6e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- 验证损失折线 -->
+      <polyline points="90,79.3 212,141.2 334,169.8 456,165 578,136.4" fill="none" stroke="#e8762c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <!-- 数据点 -->
+      <circle cx="90" cy="81.7" r="5" fill="#2f9e6e" stroke="#fff" stroke-width="2"/>
+      <circle cx="212" cy="153.1" r="5" fill="#2f9e6e" stroke="#fff" stroke-width="2"/>
+      <circle cx="334" cy="200.7" r="5" fill="#2f9e6e" stroke="#fff" stroke-width="2"/>
+      <circle cx="456" cy="231.6" r="5" fill="#2f9e6e" stroke="#fff" stroke-width="2"/>
+      <circle cx="578" cy="265" r="5" fill="#2f9e6e" stroke="#fff" stroke-width="2"/>
+      <circle cx="90" cy="79.3" r="5" fill="#e8762c" stroke="#fff" stroke-width="2"/>
+      <circle cx="212" cy="141.2" r="5" fill="#e8762c" stroke="#fff" stroke-width="2"/>
+      <circle cx="334" cy="169.8" r="5" fill="#e8762c" stroke="#fff" stroke-width="2"/>
+      <circle cx="456" cy="165" r="5" fill="#e8762c" stroke="#fff" stroke-width="2"/>
+      <circle cx="578" cy="136.4" r="5" fill="#e8762c" stroke="#fff" stroke-width="2"/>
+      <!-- 训练数值 -->
+      <text x="90" y="98" text-anchor="middle" font-size="12" font-weight="800" fill="#1f7a55">0.85</text>
+      <text x="212" y="169" text-anchor="middle" font-size="12" font-weight="800" fill="#1f7a55">0.55</text>
+      <text x="334" y="217" text-anchor="middle" font-size="12" font-weight="800" fill="#1f7a55">0.35</text>
+      <text x="456" y="248" text-anchor="middle" font-size="12" font-weight="800" fill="#1f7a55">0.22</text>
+      <text x="578" y="281" text-anchor="middle" font-size="12" font-weight="800" fill="#1f7a55">0.08</text>
+      <!-- 验证数值 -->
+      <text x="90" y="68" text-anchor="middle" font-size="12" font-weight="800" fill="#b5531a">0.86</text>
+      <text x="212" y="130" text-anchor="middle" font-size="12" font-weight="800" fill="#b5531a">0.60</text>
+      <text x="334" y="159" text-anchor="middle" font-size="12" font-weight="800" fill="#b5531a">0.48</text>
+      <text x="456" y="154" text-anchor="middle" font-size="12" font-weight="800" fill="#b5531a">0.50</text>
+      <text x="578" y="125" text-anchor="middle" font-size="12" font-weight="800" fill="#b5531a">0.62</text>
+      <!-- 横轴 -->
+      <text x="90" y="304" text-anchor="middle" font-size="13" font-weight="700" fill="#5d576b">第1轮</text>
+      <text x="212" y="304" text-anchor="middle" font-size="13" font-weight="700" fill="#5d576b">第5轮</text>
+      <text x="334" y="304" text-anchor="middle" font-size="13" font-weight="700" fill="#5d576b">第10轮</text>
+      <text x="456" y="304" text-anchor="middle" font-size="13" font-weight="700" fill="#5d576b">第20轮</text>
+      <text x="578" y="304" text-anchor="middle" font-size="13" font-weight="700" fill="#5d576b">第40轮</text>
+    </svg>
+    <figcaption class="chart-cap">数字是为了演示趋势有意构造的示意值，不是真实训练结果。</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>训练到第几轮</th><th>训练损失（练习册）</th><th>验证损失（模拟考）</th><th>发生了什么</th></tr></thead>
+    <tbody>
+      <tr><td>第 1 轮</td><td>0.85</td><td>0.86</td><td>还没学会，两样都高</td></tr>
+      <tr><td>第 5 轮</td><td>0.55</td><td>0.60</td><td>两条线一起下降，在进步</td></tr>
+      <tr><td>第 10 轮</td><td>0.35</td><td>0.48</td><td>验证损失降到最低；之后开始分岔</td></tr>
+      <tr><td>第 20 轮</td><td>0.22</td><td>0.50</td><td>训练还在降，验证已经掉头向上</td></tr>
+      <tr><td>第 40 轮</td><td>0.08</td><td>0.62</td><td>练习册几乎满分，模拟考却越来越差</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>看这三句话就够了：</p>
+  <ul style="margin:0 0 10px;padding-left:24px">
+    <li><b>第 1 → 10 轮：</b>两条线一起往下走，说明小机在进步。</li>
+    <li><b>第 10 轮以后：</b>训练损失还在降（练习册越做越熟），验证损失却掉头向上（模拟考越来越差），这叫「分岔」。</li>
+    <li><b>分岔点就是过拟合的起点：</b>这时候该「早停」（停下来，别学了），或者「加正则」（不许死记硬背）。</li>
+  </ul>
+
+  <div class="note n-ok" style="margin-top:18px">
+    <div class="nt">全流程一句话（背下来就懂了）</div>
+    <p>图片和答案先变成数字；小机用前向传播猜一次，用损失算错多少，用梯度下降把参数改一点，一批一批地重复几万次；最后用同一套参数分别在训练集和验证集上各算一次损失：<b>训练损失高、gap 小是欠拟合（没学会）；gap 大或验证损失反弹是过拟合（背答案）；两样都低而且接近，才算真的学会了。</b></p>
+  </div>
+</section>
+
+<!-- ───────── 小测验 ───────── -->
+<section class="card" id="s10">
+  <div class="sec-head"><span class="badge bg-blue">小测验</span><h2>试试看：你是不是真的听懂了？</h2></div>
+  <p class="lead">每道题点一下你认为对的选项，马上就能知道对不对，还会告诉你为什么。</p>
+  <div class="quiz" id="quiz"></div>
+  <div class="quiz-score" id="quizScore">答对 0 / 4 题</div>
+</section>
+
+<!-- ───────── 小词典 ───────── -->
+<section class="card" id="s11">
+  <div class="sec-head"><span class="badge bg-yellow">小词典</span><h2>遇到不认识的词，回来查一查</h2></div>
+  <dl class="gloss">
+    <div class="gitem"><dt>像素</dt><dd>照片上的小方格。每个格子用数字记录亮度和颜色。</dd></div>
+    <div class="gitem"><dt>参数（权重）</dt><dd>模型里可以调的小数，像上千万个小旋钮。学习就是调它们。</dd></div>
+    <div class="gitem"><dt>预训练模型</dt><dd>已经看过海量图片、学会了通用线索的模型。我们只改它最后几层。</dd></div>
+    <div class="gitem"><dt>前向传播</dt><dd>把图片从第一层传到最后一层，算出每一类的概率——也就是「猜一次」。</dd></div>
+    <div class="gitem"><dt>softmax</dt><dd>把一组任意分数变成加起来等于 100% 的概率。</dd></div>
+    <div class="gitem"><dt>损失（交叉熵损失）</dt><dd>一个数字，表示这次猜得有多错。越大越错：损失 = −log(正确答案的概率)。</dd></div>
+    <div class="gitem"><dt>反向传播</dt><dd>从损失倒着往回推，算出每个参数该负多少责任（梯度）。</dd></div>
+    <div class="gitem"><dt>梯度</dt><dd>方向提示牌：参数往哪边调，损失会变大还是变小、变化有多快。</dd></div>
+    <div class="gitem"><dt>梯度下降</dt><dd>沿梯度的反方向把参数挪一小步，让损失变小。</dd></div>
+    <div class="gitem"><dt>学习率</dt><dd>每一步迈多大。太大来回乱跳，太小学不会。常用 1e-4（= 0.0001）起步。</dd></div>
+    <div class="gitem"><dt>batch（批）</dt><dd>一次拿多少张图算完、求平均损失，然后才更新一次参数。</dd></div>
+    <div class="gitem"><dt>epoch（轮）</dt><dd>把所有训练图从头到尾完整学一遍。</dd></div>
+    <div class="gitem"><dt>训练集 / 验证集 / 测试集</dt><dd>练习册 / 模拟考 / 期末考。验证集用来平时检查，测试集最后只用一次。</dd></div>
+    <div class="gitem"><dt>gap（差距）</dt><dd>验证损失 − 训练损失。模拟考比练习册多扣了多少分。</dd></div>
+    <div class="gitem"><dt>欠拟合</dt><dd>练习题都没学好：训练损失高，gap 小。两样都差。</dd></div>
+    <div class="gitem"><dt>过拟合</dt><dd>练习题满分、模拟考砸了：训练损失低，验证损失高，gap 大或验证损失反弹。在背答案。</dd></div>
+    <div class="gitem"><dt>正则（正则化）</dt><dd>逼模型别死记硬背的约束规则，让它去找更简单的通用规律。</dd></div>
+    <div class="gitem"><dt>早停</dt><dd>看到验证损失开始反弹，就及时停止训练，防止过拟合。</dd></div>
+  </dl>
+</section>
+
+</main>
+
+<footer>
+  <p>本页是《模型是怎么学会认植物的》的「小学生也能看懂」扩充版：多了解释、比方和可以动手拖一拖的小演示。<br>页面中的分数、损失和曲线都是帮助理解的示意值，不是真实训练结果。</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ── 1. 像素格子演示 ── */
+  var grid = document.getElementById('pixGrid');
+  if (grid) {
+    for (var r = 0; r < 12; r++) {
+      for (var c = 0; c < 12; c++) {
+        var dx = (c - 5.5) / 6, dy = (r - 5.5) / 6;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var v = Math.round(255 * Math.max(0, Math.min(1, (0.98 - d) / 0.72)));
+        v = Math.max(0, Math.min(255, v + ((r * 7 + c * 13) % 11) - 5));
+        var cell = document.createElement('span');
+        cell.className = 'pix';
+        cell.style.background = 'rgb(' + v + ',' + v + ',' + v + ')';
+        cell.style.color = v > 140 ? '#1c1a22' : '#d8d4e0';
+        cell.textContent = String(v);
+        grid.appendChild(cell);
+      }
+    }
+  }
+
+  /* ── 2. softmax 演示 ── */
+  var smBox = document.getElementById('softmaxDemo');
+  if (smBox) {
+    var smRows = Array.prototype.slice.call(smBox.querySelectorAll('.smax-row'));
+    var smNames = ['蒲公英', '玫瑰', '三叶草'];
+    var smSum = document.getElementById('smaxSum');
+    var smGuess = document.getElementById('smaxGuess');
+    var updateSoftmax = function () {
+      var vals = smRows.map(function (row) { return Number(row.querySelector('input').value); });
+      var ex = vals.map(function (v) { return Math.exp(v); });
+      var s = ex.reduce(function (a, b) { return a + b; }, 0);
+      var best = 0;
+      smRows.forEach(function (row, i) {
+        var p = ex[i] / s;
+        if (p > ex[best] / s) best = i;
+        row.querySelector('.sbar i').style.width = (p * 100).toFixed(1) + '%';
+        row.querySelector('.spct').textContent = Math.round(p * 100) + '%';
+      });
+      smSum.textContent = '100%';
+      smGuess.textContent = smNames[best] + '（把握 ' + (ex[best] / s).toFixed(2) + '）';
+    };
+    smRows.forEach(function (row) {
+      row.querySelector('input').addEventListener('input', updateSoftmax);
+    });
+    updateSoftmax();
+  }
+
+  /* ── 3. 损失演示 ── */
+  var lossRange = document.getElementById('lossRange');
+  if (lossRange) {
+    var lP = document.getElementById('lossP'), lP2 = document.getElementById('lossP2');
+    var lVal = document.getElementById('lossVal'), lFill = document.getElementById('lossFill');
+    var lDesc = document.getElementById('lossDesc');
+    var updateLoss = function () {
+      var p = Number(lossRange.value);
+      var loss = -Math.log(p);
+      lP.textContent = p.toFixed(2);
+      lP2.textContent = p.toFixed(2);
+      lVal.textContent = loss.toFixed(2);
+      lFill.style.width = Math.min(100, loss / 4.605 * 100).toFixed(1) + '%';
+      var t, bg;
+      if (p >= 0.8) { t = '猜得准，扣很少'; bg = '#d9f2e4'; }
+      else if (p >= 0.6) { t = '还不错'; bg = '#e6f3da'; }
+      else if (p >= 0.4) { t = '有点犹豫'; bg = '#fff0c7'; }
+      else if (p >= 0.2) { t = '错得比较多'; bg = '#ffe0c2'; }
+      else { t = '错得离谱，扣很重'; bg = '#ffd0c8'; }
+      lDesc.textContent = t;
+      lDesc.style.background = bg;
+    };
+    lossRange.addEventListener('input', updateLoss);
+    updateLoss();
+  }
+
+  /* ── 4. 梯度下降演示 ── */
+  var gdSvg = document.getElementById('gdSvg');
+  if (gdSvg) {
+    var GX = function (w) { return 54 + (w + 0.6) / 3.2 * 562; };
+    var GY = function (L) { return 246 - Math.min(L, 3.2) / 3.0 * 222; };
+    var gCurve = document.getElementById('gdCurve');
+    var d = '';
+    for (var i = 0; i <= 100; i++) {
+      var ww = -0.6 + 3.2 * i / 100;
+      var LL = (ww - 1) * (ww - 1) + 0.2;
+      d += (i ? ' L' : 'M') + GX(ww).toFixed(1) + ' ' + GY(LL).toFixed(1);
+    }
+    gCurve.setAttribute('d', d);
+    var gDot = document.getElementById('gdDot'), gDrop = document.getElementById('gdDrop'), gLabel = document.getElementById('gdLabel');
+    var gW = document.getElementById('gdW'), gL = document.getElementById('gdL'), gSteps = document.getElementById('gdSteps');
+    var gMsg = document.getElementById('gdMsg'), gLr = document.getElementById('gdLr'), gLrOut = document.getElementById('gdLrOut');
+    var gStepBtn = document.getElementById('gdStep'), gAutoBtn = document.getElementById('gdAuto'), gResetBtn = document.getElementById('gdReset');
+    var gw = 0.2, gsteps = 0, gTimer = null, glr = 0.10, gDead = false;
+    var gLoss = function (v) { return (v - 1) * (v - 1) + 0.2; };
+    var gRender = function () {
+      var inRange = gw >= -0.6 && gw <= 2.6;
+      var dw = Math.max(-0.6, Math.min(2.6, gw));
+      var px = GX(dw), py = GY(Math.min(gLoss(gw), 3.2));
+      gDot.setAttribute('cx', px.toFixed(1));
+      gDot.setAttribute('cy', py.toFixed(1));
+      gDrop.setAttribute('x1', px.toFixed(1));
+      gDrop.setAttribute('x2', px.toFixed(1));
+      gLabel.setAttribute('x', px.toFixed(1));
+      gLabel.setAttribute('y', Math.max(16, py - 16).toFixed(1));
+      gLabel.textContent = inRange ? 'w=' + gw.toFixed(2) : '';
+      gW.textContent = inRange ? gw.toFixed(2) : '冲出图外';
+      gL.textContent = inRange ? gLoss(gw).toFixed(2) : '很大';
+      gSteps.textContent = String(gsteps);
+    };
+    var gStopAuto = function () {
+      if (gTimer) { clearInterval(gTimer); gTimer = null; }
+      gAutoBtn.textContent = '自动走';
+    };
+    var gDoStep = function () {
+      if (gDead) return;
+      var g = 2 * (gw - 1);
+      gw = gw - glr * g;
+      gsteps++;
+      if (Math.abs(gw - 1) > 1.6) {
+        gDead = true;
+        gStopAuto();
+        gMsg.textContent = '步子太大啦！小球一下子跨过谷底，在两边来回横跳，甚至越跳越远。把学习率调小一点，再点「重新开始」。';
+        gMsg.classList.add('bad');
+      } else {
+        var L = gLoss(gw);
+        if (L < 0.21) {
+          gMsg.textContent = '到谷底啦！损失已经差不多最小，再走也变化不大。';
+          gMsg.classList.remove('bad');
+        } else if (gw > 1) {
+          gMsg.textContent = '走过头了一点点，到了谷底另一边，下一步会自动往回走。';
+          gMsg.classList.remove('bad');
+        } else {
+          gMsg.textContent = '还在下坡：每走一步，损失都变小一点。';
+          gMsg.classList.remove('bad');
+        }
+      }
+      gRender();
+    };
+    gStepBtn.addEventListener('click', gDoStep);
+    gAutoBtn.addEventListener('click', function () {
+      if (gTimer) { gStopAuto(); return; }
+      if (gDead) return;
+      gTimer = setInterval(gDoStep, 380);
+      gAutoBtn.textContent = '先停一下';
+    });
+    gResetBtn.addEventListener('click', function () {
+      gStopAuto();
+      gw = 0.2; gsteps = 0; gDead = false;
+      gMsg.classList.remove('bad');
+      gMsg.textContent = '小球站在山坡上（w = 0.20）。点「走一步」，看它怎么下山。';
+      gRender();
+    });
+    gLr.addEventListener('input', function () {
+      glr = Number(gLr.value);
+      gLrOut.textContent = glr.toFixed(2);
+    });
+    gMsg.textContent = '小球站在山坡上（w = 0.20）。点「走一步」，看它怎么下山。';
+    gRender();
+  }
+
+  /* ── 5. 小测验 ── */
+  var quizRoot = document.getElementById('quiz');
+  if (quizRoot) {
+    var QUIZ = [
+      {
+        q: '一张 224×224 的彩色照片，一共有多少个数字？',
+        opts: ['224 × 224 = 50,176 个', '224 × 224 × 3 = 150,528 个', '224 + 224 = 448 个'],
+        a: 1,
+        why: '每个小格子要记红、绿、蓝 3 个亮度数字，所以是 224 × 224 × 3 = 150,528 个，大约 15 万个。'
+      },
+      {
+        q: '正确答案是「蒲公英」，可模型只给了蒲公英 0.10 的概率（另外两种花各 0.45）。这次的损失会怎样？',
+        opts: ['很小，几乎不扣分', '很大：损失 = −log(0.10) ≈ 2.30', '等于 0，因为没有完全猜错'],
+        a: 1,
+        why: '损失只看「给正确答案的概率」。0.10 很低，−log(0.10) ≈ 2.30，老师会扣得很重。'
+      },
+      {
+        q: '训练损失 0.05（练习册几乎满分），验证损失 0.55（模拟考砸了），gap 是 0.50。这是哪种情况？',
+        opts: ['欠拟合：还没学会', '恰到好处：真懂了', '过拟合：在背答案'],
+        a: 2,
+        why: '练习题很好、没见过的题却差很多，gap 又超过了 0.25，这是典型的过拟合——在背答案。'
+      },
+      {
+        q: '训练损失 0.65、验证损失 0.68、gap 0.03，应该怎么诊断？',
+        opts: ['欠拟合：两样都高，连练习题都没做好', '过拟合：差太多，在背答案', '恰到好处：真懂了'],
+        a: 0,
+        why: '训练损失大于 0.5，而且 gap 小于 0.2，说明模型还没学会，是欠拟合。'
+      }
+    ];
+    var score = 0;
+    var scoreEl = document.getElementById('quizScore');
+    QUIZ.forEach(function (item, qi) {
+      var q = document.createElement('div');
+      q.className = 'q';
+      var title = document.createElement('div');
+      title.className = 'q-title';
+      title.textContent = (qi + 1) + '. ' + item.q;
+      q.appendChild(title);
+      var opts = document.createElement('div');
+      opts.className = 'q-opts';
+      var why = document.createElement('div');
+      why.className = 'q-why';
+      why.textContent = '为什么：' + item.why;
+      item.opts.forEach(function (text, oi) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'q-opt';
+        var mk = document.createElement('span');
+        mk.className = 'mk';
+        mk.textContent = String.fromCharCode(65 + oi);
+        var tx = document.createElement('span');
+        tx.textContent = text;
+        b.appendChild(mk);
+        b.appendChild(tx);
+        b.addEventListener('click', function () {
+          if (q.dataset.done) return;
+          q.dataset.done = '1';
+          Array.prototype.forEach.call(opts.children, function (btn, bi) {
+            btn.disabled = true;
+            if (bi === item.a) btn.classList.add('right');
+          });
+          if (oi === item.a) { score++; } else { b.classList.add('wrong'); }
+          why.classList.add('show');
+          scoreEl.textContent = '答对 ' + score + ' / ' + QUIZ.length + ' 题' + (score === QUIZ.length ? '　全对！你已经真的懂了！' : '');
+        });
+        opts.appendChild(b);
+      });
+      q.appendChild(opts);
+      q.appendChild(why);
+      quizRoot.appendChild(q);
+    });
+    scoreEl.textContent = '答对 0 / ' + QUIZ.length + ' 题';
+  }
+})();
+</script>
+</body>
+</html>
